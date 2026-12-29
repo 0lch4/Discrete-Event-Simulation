@@ -1,0 +1,44 @@
+name: Deliverables
+
+on:
+  push:
+    branches: [main]
+    paths: ["src/**", "tests/**", "tools/**", "report/**", "examples/**", "pyproject.toml", "README.md", ".github/workflows/report.yml"]
+  pull_request:
+    paths: ["src/**", "tests/**", "tools/**", "report/**", "examples/**", "pyproject.toml", "README.md", ".github/workflows/report.yml"]
+  workflow_dispatch:
+
+jobs:
+  deliverables:
+    name: Build report PDF and source archives
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -e ".[test,report]"
+      - name: Test pyramid (results for the report)
+        run: python tools/run_tests.py
+      - name: Mutation testing
+        run: python tools/mutation.py
+      - name: Benchmark
+        run: python tools/benchmark.py
+      - name: Build report PDF (D2.1)
+        run: python tools/build_report.py
+      - name: Package sources (D2.2, D2.3)
+        run: python tools/package.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: D2.1-raport
+          path: deliverables/D2.1_raport.pdf
+      - uses: actions/upload-artifact@v4
+        with:
+          name: D2.2-symulator
+          path: deliverables/D2.2_symulator.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: D2.3-testy
+          path: deliverables/D2.3_testy.zip
