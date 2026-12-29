@@ -1,4 +1,4 @@
-"""Pakuje kody źródłowe do archiwów wymaganych w projekcie (D2.2 i D2.3)."""
+"""Packs the source code into the archives required by the project (D2.2 and D2.3)."""
 
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
@@ -21,7 +21,7 @@ def main() -> None:
                     skipped = "__pycache__" in file.parts or ".egg-info" in str(file)
                     if file.is_file() and not skipped:
                         archive.write(file, file.relative_to(ROOT))
-            print(f"{name}: {len(archive.namelist())} plików")
+            print(f"{name}: {len(archive.namelist())} files")
 
 
 if __name__ == "__main__":

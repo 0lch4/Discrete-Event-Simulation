@@ -1,4 +1,4 @@
-"""Uruchamia trzy poziomy piramidy równolegle i zapisuje wyniki w ``reports/``."""
+"""Runs the three pyramid levels in parallel and saves the results in ``reports/``."""
 
 from __future__ import annotations
 
@@ -60,13 +60,13 @@ def main() -> int:
         print(f"===== {level} =====\n{output}")
         if process.returncode:
             failed.append(level)
-    print("NIEPOWODZENIE: " + ", ".join(failed) if failed else "Wszystkie poziomy zaliczone.")
+    print("FAILED: " + ", ".join(failed) if failed else "All levels passed.")
     write_index()
     return 1 if failed else 0
 
 
 def write_index() -> None:
-    """Strona ``reports/index.html`` z podsumowaniem i odnośnikami do raportów HTML."""
+    """The ``reports/index.html`` page with a summary and links to the HTML reports."""
     rows = []
     for level in LEVELS:
         try:
