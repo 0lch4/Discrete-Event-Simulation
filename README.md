@@ -1,45 +1,68 @@
-# Miniaturowy silnik DES i scenariusz MarsLink
+# Mini DES engine and the MarsLink scenario
 
-Projekt 2 z kursu „Testowanie i jakość oprogramowania”: port rdzenia symulatora ns-3 do Pythona, symulacja łączności łazika marsjańskiego z Ziemią i trzypoziomowa piramida testów.
+Project 2 of the course *Software testing and quality* (PWr): a port of the ns-3 simulator core to
+Python, a simulation of a Mars rover talking to Earth through an orbiter, and a three-level test
+pyramid. The report (`report/`) and the demo plan (`docs/DEMO.md`) are written in Polish for the
+course; code and tooling are in English.
 
-## Szybki start
+## Team
+| Name | Student ID |
+|---|---|
+| Bartosz Olszewski | 294756 |
+| Konrad Mauersberg | 263734 |
+| Adam Ślusarski | 273144 |
+| Maciej Ostojewski | 273190 |
+| Aleksandra Czaińska | 273155 |
 
-Wymagany Python 3.11 lub nowszy. Polecenia dla Windows PowerShell:
+Group 2, instructor: dr inż. Michał Kucharzak.
+
+## Quick start
+Python 3.11 or newer. Windows PowerShell:
 
 ```powershell
 python -m venv .venv
 .venv\Scripts\Activate.ps1
 pip install -e ".[test]"
 
-marslink --wariant rozblysk    # scenariusz
-python examples/mm1.py         # przykład użycia silnika
-pytest                         # wszystkie testy
+marslink --wariant rozblysk    # the scenario (solar flare variant)
+python examples/mm1.py         # engine example: M/M/1 queue vs. theory
+pytest                         # all tests
 ```
 
-Kody symulatora i testów z archiwów `D2.2` i `D2.3` rozpakuj do tego samego katalogu.
-
-## Struktura
-
-| Katalog | Zawartość |
+## Layout
+| Directory | Contents |
 |---|---|
-| `src/des` | silnik symulacji |
-| `src/marslink` | scenariusz teleinformatyczny |
-| `examples` | kolejka M/M/1 porównana z teorią |
-| `tests/unit`, `tests/integration`, `tests/acceptance` | trzy poziomy piramidy testów |
-| `tools` | pomiary, budowanie raportu, pakowanie |
-| `report` | szablon raportu i dane na stronę tytułową |
-| `docs/DEMO.md` | plan prezentacji na żywo |
-| `deliverables` | gotowy raport PDF i archiwa |
+| `src/des` | simulation engine |
+| `src/marslink` | telecommunication scenario |
+| `examples` | M/M/1 queue compared with queueing theory |
+| `tests/unit`, `tests/integration`, `tests/acceptance` | the three levels of the test pyramid |
+| `tools` | test runs, mutation testing, benchmark, report build, packaging |
+| `report` | report template and title page data (`metryczka.json`) |
+| `docs/DEMO.md` | live demo plan |
 
-## Odtworzenie raportu
+## Deliverables
+The **Deliverables** GitHub Actions workflow runs the tests, mutation testing and the benchmark,
+builds the report and packs the sources. Download the artifacts from the latest run on `main`
+(Actions → Deliverables):
 
-Potrzebna jest przeglądarka Chrome lub Edge. Dane autorów wpisz w `report/metryczka.json`.
+| Artifact | Contents |
+|---|---|
+| `D2.1-raport` | report PDF |
+| `D2.2-symulator` | simulator source code (`src`, `examples`) |
+| `D2.3-testy` | test source code (`tests`, `tools`, `report`) |
+
+Unpack D2.2 and D2.3 into the same directory to run the tests.
+
+## Building the deliverables locally
+Requires Chrome or Edge (headless printing to PDF); `CHROME` may point to the browser executable.
+Title page data lives in `report/metryczka.json`.
 
 ```powershell
 pip install -e ".[test,report]"
 python tools/run_tests.py
 python tools/mutation.py
 python tools/benchmark.py
-python tools/build_report.py
-python tools/package.py
+python tools/build_report.py   # -> deliverables/D2.1_raport.pdf
+python tools/package.py        # -> deliverables/D2.2_symulator.zip, D2.3_testy.zip
 ```
+`deliverables/` and `reports/` are git-ignored.

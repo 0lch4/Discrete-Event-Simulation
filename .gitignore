@@ -227,3 +227,6 @@ __marimo__/
 
 # Lokalne notatki dla Claude
 CLAUDE.md
+
+# Deliverables are built by GitHub Actions (artifacts) or locally by tools/
+/deliverables/
