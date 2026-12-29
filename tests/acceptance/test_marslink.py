@@ -1,4 +1,4 @@
-"""Automatyzacja testów akceptacyjnych zapisanych w pliku ``marslink.feature``."""
+"""Step definitions for the acceptance tests written in ``marslink.feature``."""
 
 from dataclasses import dataclass, field, replace
 from statistics import median
@@ -14,9 +14,9 @@ from marslink.presets import PRESETS
 scenarios("features/marslink.feature")
 
 CLASSES = {
-    "alarmy": Priority.ALARM,
-    "telemetria": Priority.TELEMETRY,
-    "nauka": Priority.SCIENCE,
+    "alarms": Priority.ALARM,
+    "telemetry": Priority.TELEMETRY,
+    "science": Priority.SCIENCE,
 }
 
 
@@ -48,52 +48,52 @@ def pooled_latencies(trial, priority):
     return sorted(t for report in trial.reports for t in report.latencies(priority))
 
 
-@given(parsers.parse('misję w wariancie "{name}"'), target_fixture="trial")
-def mission_variant(name):
+@given(parsers.parse('a mission with the "{name}" preset'), target_fixture="trial")
+def mission_preset(name):
     return Trial(PRESETS[name][1])
 
 
-@given(parsers.parse("utratę {percent:d}% ramek na każdym łączu"))
+@given(parsers.parse("a loss of {percent:d}% of frames on every link"))
 def frame_loss(trial, percent):
     trial.config = replace(trial.config, loss=percent / 100)
 
 
-@when("misja dobiegnie końca")
+@when("the mission ends")
 def run_once(trial):
     trial.run(trial.config)
 
 
-@when(parsers.parse("misja zostanie powtórzona {count:d} razy"))
+@when(parsers.parse("the mission is repeated {count:d} times"))
 def run_many(trial, count):
     for run in range(1, count + 1):
         trial.run(replace(trial.config, run=run))
 
 
-@then("Ziemia ma 100% danych każdej klasy")
+@then("Earth has 100% of the data of every class")
 def everything_delivered(trial):
     for priority in Priority:
         assert trial.report.generated_count(priority) > 0
         assert trial.report.delivery_ratio(priority) == 1
 
 
-@then(parsers.parse('Ziemia ma 100% danych klasy "{name}"'))
+@then(parsers.parse('Earth has 100% of the data of class "{name}"'))
 def class_delivered(trial, name):
     assert trial.report.generated_count(CLASSES[name]) > 0
     assert trial.report.delivery_ratio(CLASSES[name]) == 1
 
 
-@then("żadna paczka nie została utracona")
+@then("no bundle was lost")
 def nothing_lost(trial):
     assert not trial.report.lost_ids
 
 
-@then(parsers.parse('część danych klasy "{name}" została utracona'))
+@then(parsers.parse('part of the data of class "{name}" was lost'))
 def some_lost(trial, name):
     lost = trial.report.count(trial.report.lost_ids, CLASSES[name])
     assert 0 < lost < trial.report.generated_count(CLASSES[name])
 
 
-@then("los każdej paczki jest znany")
+@then("the fate of every bundle is known")
 def balance_holds(trial):
     report = trial.report
     groups = (report.delivered_ids, report.lost_ids, report.in_transit_ids)
@@ -101,7 +101,7 @@ def balance_holds(trial):
     assert sum(map(len, groups)) == len(report.generated)
 
 
-@then(parsers.parse("{percent:d}% alarmów dociera w czasie do {limit:d} minut"))
+@then(parsers.parse("{percent:d}% of alarms arrive within {limit:d} minutes"))
 def alarms_in_time(trial, percent, limit):
     generated = sum(r.generated_count(Priority.ALARM) for r in trial.reports)
     in_time = sum(t <= minutes(limit) for t in pooled_latencies(trial, Priority.ALARM))
@@ -109,7 +109,7 @@ def alarms_in_time(trial, percent, limit):
     assert in_time / generated >= percent / 100
 
 
-@then("mediana czasu dostarczenia alarmu jest krótsza niż danych naukowych")
+@then("the median alarm delivery time is shorter than for science data")
 def alarms_faster(trial):
     alarm, science = (
         median(t.ns for t in pooled_latencies(trial, priority))
@@ -118,30 +118,30 @@ def alarms_faster(trial):
     assert alarm < science
 
 
-@then("sieć odrzuciła co najmniej 1 duplikat")
+@then("the network discarded at least 1 duplicate")
 def duplicates_occurred(trial):
     assert trial.report.duplicates >= 1
 
 
-@then("odbiorca nie dostał żadnej paczki dwukrotnie")
+@then("the receiver got no bundle twice")
 def delivered_once(trial):
     assert len(trial.report.deliveries) == len(trial.report.delivered_ids)
 
 
-@then("w czasie rozbłysku Ziemia nie odebrała żadnej paczki")
+@then("Earth received no bundle during the flare")
 def silence_during_flare(trial):
     ((start, end),) = trial.config.flares
     assert not [at for at, _ in trial.report.deliveries if start <= at < end]
 
 
-@then(parsers.parse("zaległe dane dotarły w ciągu {limit:d} godzin od końca rozbłysku"))
+@then(parsers.parse("the backlog arrived within {limit:d} hours after the end of the flare"))
 def backlog_cleared(trial, limit):
     ((_, end),) = trial.config.flares
     overdue = [at for at, bundle in trial.report.deliveries if bundle.created < end]
     assert max(overdue) <= end + hours(limit)
 
 
-@then(parsers.parse('dostarcza co najmniej {factor:d} razy więcej bajtów niż wariant "{name}"'))
+@then(parsers.parse('it delivers at least {factor:d} times more bytes than the "{name}" preset'))
 def more_efficient(trial, factor, name):
     def volume(report):
         return sum(bundle.size for _, bundle in report.deliveries)
@@ -151,27 +151,27 @@ def more_efficient(trial, factor, name):
     assert volume(trial.report) >= factor * reference
 
 
-@then("każda transmisja łazika i orbitera mieści się w oknie łączności")
+@then("every rover and orbiter transmission fits in a contact window")
 def inside_windows(trial):
-    # Okna liczone są tu niezależnie od klasy ContactPlan.
+    # The windows are computed here independently of the ContactPlan class.
     assert trial.transmissions
     for start, duration, first, length in trial.transmissions:
         phase = (start.ns - first.ns) % trial.config.orbit.ns
         assert phase + duration.ns <= length.ns
 
 
-@then("powtórzenie z tym samym ziarnem daje identyczny wynik")
+@then("a repetition with the same seed gives an identical result")
 def same_seed_same_result(trial):
     assert Mission(trial.config).run() == trial.report
 
 
-@then("powtórzenie z innym numerem przebiegu daje inny wynik")
+@then("a repetition with a different run number gives a different result")
 def other_run_other_result(trial):
     other = Mission(replace(trial.config, run=trial.config.run + 1)).run()
     assert other.deliveries != trial.report.deliveries
 
 
 def test_latency_requires_deliveries():
-    """TA-10: raport bez danych nie udaje wyniku."""
+    """TA-10: a report without data does not pretend to have a result."""
     with pytest.raises(ValueError):
         MissionReport().latency_percentile(Priority.ALARM, 95)

@@ -1,7 +1,7 @@
-"""Buduje raport PDF z szablonu ``report/raport.html`` i wyników w ``reports/``.
+"""Builds the PDF report from the ``report/raport.html`` template and ``reports/`` results.
 
-Wymaga wcześniejszego uruchomienia run_tests.py, mutation.py i benchmark.py
-oraz przeglądarki Chrome lub Edge, która zamienia HTML na PDF.
+Requires run_tests.py, mutation.py and benchmark.py to have been run first, and a
+Chrome or Edge browser that turns the HTML into a PDF. The report text is in Polish.
 """
 
 from __future__ import annotations
@@ -73,7 +73,7 @@ def cases(level: str) -> list[ElementTree.Element]:
     root = ElementTree.parse(REPORTS / f"{level}.xml").getroot()
     result = list(root.iter("testcase"))
     if any(case.find(tag) is not None for case in result for tag in ("failure", "error")):
-        sys.exit(f"Poziom {level} zawiera niezaliczone testy, raport nie powstanie.")
+        sys.exit(f"Level {level} has failing tests, the report will not be built.")
     return result
 
 
@@ -98,13 +98,13 @@ def svg(figure) -> str:
     figure.savefig(buffer, format="svg", bbox_inches="tight")
     plt.close(figure)
     text = buffer.getvalue()
-    # Identyfikatory muszą być unikalne, bo wszystkie wykresy trafiają do jednego dokumentu.
+    # Ids must be unique because all charts end up in a single document.
     prefix = f"f{figure.number}_"
     text = re.sub(r'(id="|href="#|url\(#)', lambda m: m[1] + prefix, text)
     return text[text.index("<svg") :]
 
 
-# --- schematy ---------------------------------------------------------------
+# --- diagrams ---------------------------------------------------------------
 
 
 def box(x, y, w, h, title, subtitle="", fill="#fff"):
@@ -211,7 +211,7 @@ def network():
     )
 
 
-# --- wykresy ----------------------------------------------------------------
+# --- charts -----------------------------------------------------------------
 
 
 def performance_chart(data):
@@ -239,7 +239,7 @@ def performance_chart(data):
 def memory_chart(reports):
     figure, rows = plt.subplots(2, 1, figsize=(6.6, 3.3), sharex=True, sharey=True)
     for axes, (key, title) in zip(
-        rows, (("nominalny", "Wariant nominalny"), ("rozblysk", "Rozbłysk")), strict=True
+        rows, (("nominal", "Wariant nominalny"), ("solar-flare", "Rozbłysk")), strict=True
     ):
         samples = reports[key].occupancy["orbiter"]
         x = [at.to("h") for at, _ in samples]
@@ -248,7 +248,7 @@ def memory_chart(reports):
         axes.step(x, y, where="post", color=BLUE, lw=1.5)
         axes.set_title(title, loc="left", fontsize=9, color=INK)
         axes.set_ylabel("MB")
-        if key == "rozblysk":
+        if key == "solar-flare":
             axes.axvspan(6, 9, color="#999999", alpha=0.25, lw=0)
     axes.set_xlim(0, 30)
     axes.set_ylim(0)
@@ -273,7 +273,7 @@ def alarm_chart(latencies):
     return svg(figure)
 
 
-# --- treść ------------------------------------------------------------------
+# --- content ----------------------------------------------------------------
 
 
 def unit_rows(unit_cases, coverage, mutants):
@@ -327,7 +327,7 @@ def acceptance_rows(acceptance_cases):
     rows = []
     for key, members in groups.items():
         if not members:
-            sys.exit(f"Brak wyniku testu {key}")
+            sys.exit(f"No result for test {key}")
         parameters = [m[1] for c in members if (m := re.search(r"\[(.+)\]", c.get("name")))]
         if key == "ta04":
             parameters = [f"{p}%" for p in sorted(parameters, key=int)]
@@ -342,7 +342,7 @@ def acceptance_rows(acceptance_cases):
     return rows
 
 
-def variant_rows(reports):
+def preset_rows(reports):
     rows = []
     for name, report in reports.items():
         shares = [f"{number(100 * report.delivery_ratio(p))}%" for p in Priority]
@@ -361,12 +361,12 @@ def variant_rows(reports):
 def example_output() -> str:
     lines = []
     sim = Simulator()
-    timer = Timer(sim, lines.append, "brak odpowiedzi")
+    timer = Timer(sim, lines.append, "no reply")
     timer.schedule(seconds(5))
-    sim.schedule(seconds(2), lines.append, "zdarzenie po 2 s")
+    sim.schedule(seconds(2), lines.append, "event after 2 s")
     sim.schedule(seconds(3), timer.cancel)
     sim.run()
-    return "\n".join([*lines, f"koniec w chwili {sim.now}"])
+    return "\n".join([*lines, f"finished at {sim.now}"])
 
 
 def render() -> str:
@@ -379,11 +379,11 @@ def render() -> str:
 
     reports = {name: Mission(config).run() for name, (_, config) in PRESETS.items()}
     alarms = {}
-    for name in ("nominalny", "szum", "daleki-mars"):
+    for name in ("nominal", "noise", "far-mars"):
         config = PRESETS[name][1]
         runs = [Mission(replace(config, run=run)).run() for run in range(1, 6)]
         alarms[name] = sorted(t.to("min") for r in runs for t in r.latencies(Priority.ALARM))
-    far = alarms["daleki-mars"]
+    far = alarms["far-mars"]
 
     model = [
         data["summary"]
@@ -393,7 +393,7 @@ def render() -> str:
     model_share = sum(s["covered_lines"] for s in model) / sum(s["num_statements"] for s in model)
     killed = sum(not m["survived"] for m in mutants)
     feature = (ROOT / "tests/acceptance/features/marslink.feature").read_text(encoding="utf-8")
-    scenario = re.search(r"  Scenariusz: TA-05.*?(?=\n\n)", feature, re.S)[0]
+    scenario = re.search(r"  Scenario: TA-05.*?(?=\n\n)", feature, re.S)[0]
     lines = sum(
         len(p.read_text(encoding="utf-8").splitlines()) for p in (ROOT / "src/des").glob("*.py")
     )
@@ -418,9 +418,9 @@ def render() -> str:
         cpu = found.group(1).strip() if found else ""
 
     values = {
-        "autorzy": "<br>".join(map(html.escape, info["autorzy"])),
-        "grupa": html.escape(info["grupa"]),
-        "prowadzacy": html.escape(info["prowadzacy"]),
+        "authors": "<br>".join(map(html.escape, info["autorzy"])),
+        "group": html.escape(info["grupa"]),
+        "instructor": html.escape(info["prowadzacy"]),
         "data": date.today().strftime("%d.%m.%Y"),
         "loc": str(lines),
         "n_unit": str(len(unit)),
@@ -444,16 +444,16 @@ def render() -> str:
         "alarm_far": number(100 * sum(v <= 150 for v in far) / len(far), 1),
         "alarm_max": number(far[-1]),
         "gherkin": html.escape("\n".join(x[2:] for x in scenario.splitlines())),
-        "przyklad": html.escape(example_output()),
-        "lista_wariantow": ", ".join(f"<code>{name}</code>" for name in PRESETS),
-        "fig_piramida": pyramid(
+        "example": html.escape(example_output()),
+        "preset_list": ", ".join(f"<code>{name}</code>" for name in PRESETS),
+        "fig_pyramid": pyramid(
             {k: len(v) for k, v in levels.items()}, {k: suite_time(k) for k in levels}
         ),
-        "fig_klasy": class_diagram(),
-        "fig_siec": network(),
-        "fig_wydajnosc": performance_chart(benchmark),
-        "fig_pamiec": memory_chart(reports),
-        "fig_alarmy": alarm_chart(alarms),
+        "fig_classes": class_diagram(),
+        "fig_network": network(),
+        "fig_performance": performance_chart(benchmark),
+        "fig_memory": memory_chart(reports),
+        "fig_alarms": alarm_chart(alarms),
         "tab_unit": table(
             "Tabela 3. Testy jednostkowe silnika",
             ["Moduł", "Testy", "Instrukcje", "Gałęzie", "Wykryte mutanty"],
@@ -464,7 +464,7 @@ def render() -> str:
             ["Moduł", "Instrukcje", "Gałęzie"],
             int_rows,
         ),
-        "tab_warianty": table(
+        "tab_presets": table(
             "Tabela 6. Wyniki wariantów (jeden przebieg)",
             [
                 "Wariant",
@@ -475,7 +475,7 @@ def render() -> str:
                 "Maks. pamięć orbitera [MB]",
                 "Utracone ramki",
             ],
-            variant_rows(reports),
+            preset_rows(reports),
         ),
         "tab_acc": table(
             "Tabela 8. Wyniki testów akceptacyjnych",
@@ -501,7 +501,7 @@ def print_pdf(text: str, target: Path) -> None:
     ]
     browser = next((c for c in candidates if c and Path(c).exists()), None)
     if browser is None:
-        sys.exit("Nie znaleziono przeglądarki Chrome ani Edge.")
+        sys.exit("Neither Chrome nor Edge was found.")
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
         page = Path(folder) / "raport.html"
         page.write_text(text, encoding="utf-8")
@@ -522,7 +522,7 @@ def print_pdf(text: str, target: Path) -> None:
 
 
 def table_of_contents(text: str, pdf: Path | None) -> str:
-    """Spis treści. Numery stron pochodzą z pierwszego wydruku."""
+    """Table of contents. The page numbers come from the first print."""
     pages = [page.get_text() for page in pymupdf.open(pdf)] if pdf else []
     items = []
     for level, title in re.findall(r"<h([12])>(.*?)</h\1>", text):
@@ -532,7 +532,7 @@ def table_of_contents(text: str, pdf: Path | None) -> str:
             i for i, content in enumerate(pages, 1) if i > 2 and title in " ".join(content.split())
         ]
         if pdf and not found:
-            sys.exit(f"Nie znaleziono nagłówka w PDF: {title}")
+            sys.exit(f"Heading not found in the PDF: {title}")
         css = ' class="sub"' if level == "2" else ""
         page_number = found[0] if found else 0
         items.append(f'<li{css}>{title}<span class="d"></span>{page_number}</li>')
@@ -544,13 +544,13 @@ def main() -> None:
     OUTPUT.parent.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
         draft = Path(folder) / "draft.pdf"
-        print_pdf(text.replace("{{spis}}", table_of_contents(text, None)), draft)
-        final = text.replace("{{spis}}", table_of_contents(text, draft))
+        print_pdf(text.replace("{{toc}}", table_of_contents(text, None)), draft)
+        final = text.replace("{{toc}}", table_of_contents(text, draft))
     leftover = re.findall(r"\{\{\w+\}\}", final)
     if leftover:
-        sys.exit(f"Nieuzupełnione pola szablonu: {leftover}")
+        sys.exit(f"Unfilled template fields: {leftover}")
     print_pdf(final, OUTPUT)
-    print(f"Zapisano {OUTPUT.relative_to(ROOT)}")
+    print(f"Saved {OUTPUT.relative_to(ROOT)}")
 
 
 if __name__ == "__main__":

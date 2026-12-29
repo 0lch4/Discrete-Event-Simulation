@@ -1,4 +1,4 @@
-"""Złożenie scenariusza: łazik -> orbiter -> Ziemia."""
+"""Scenario assembly: rover -> orbiter -> Earth."""
 
 from __future__ import annotations
 
@@ -32,20 +32,20 @@ MB = 1_000_000
 
 @dataclass(frozen=True)
 class MissionConfig:
-    """Parametry misji. Wartości domyślne opisują przebieg nominalny."""
+    """Mission parameters. The defaults describe a nominal run."""
 
     generation_time: Time = hours(24)
     drain_time: Time = hours(12)
     seed: int = 1
     run: int = 1
-    # Ruch
+    # Traffic
     science_interval_s: float = 60
     science_size: int = 1 * MB
     telemetry_interval_s: float = 30
     telemetry_size: int = 10_000
     alarm_mean_interval_s: float = 3600
     alarm_size: int = 2_000
-    # Orbita i łącza
+    # Orbit and links
     orbit: Time = minutes(118)
     rover_pass: Time = minutes(12)
     earth_visible: Time = minutes(78)
@@ -54,14 +54,14 @@ class MissionConfig:
     ack_rate_bps: float = 16e3
     loss: float = 0.01
     flares: tuple[tuple[Time, Time], ...] = ()
-    # Węzły
+    # Nodes
     rover_memory: int = 500 * MB
     orbiter_memory: int = 1000 * MB
     window: int = 1024
 
 
 class Node(SimObject):
-    """Węzeł sieci. Bufor i nadajnik dołącza się przez agregację."""
+    """A network node. The buffer and the transmitter are attached by aggregation."""
 
     def __init__(self, sim: Simulator, name: str) -> None:
         super().__init__(sim)
@@ -69,7 +69,7 @@ class Node(SimObject):
 
 
 class TrafficSource:
-    """Tworzy paczki jednej klasy w odstępach z zadanego rozkładu (w sekundach)."""
+    """Creates bundles of one class at intervals from a given distribution (in seconds)."""
 
     def __init__(
         self,
@@ -98,7 +98,7 @@ class TrafficSource:
 
 @dataclass
 class MissionReport:
-    """Wynik misji: co powstało, co dotarło i co przepadło."""
+    """Mission result: what was created, what arrived and what was lost."""
 
     generated: dict[int, Bundle] = field(default_factory=dict)
     deliveries: list[tuple[Time, Bundle]] = field(default_factory=list)
@@ -116,7 +116,7 @@ class MissionReport:
 
     @property
     def lost_ids(self) -> set[int]:
-        """Paczki usunięte z sieci, których Ziemia nigdy nie otrzyma."""
+        """Bundles removed from the network that Earth will never receive."""
         return {bundle.id for _, bundle in self.dropped} - self.delivered_ids - self.held
 
     @property
@@ -130,7 +130,7 @@ class MissionReport:
         return self.count(set(self.generated), priority)
 
     def delivery_ratio(self, priority: Priority | None = None) -> float:
-        """Odsetek dostarczonych paczek danej klasy (domyślnie wszystkich)."""
+        """The share of delivered bundles of a class (all bundles by default)."""
         if priority is None:
             total, delivered = len(self.generated), len(self.delivered_ids)
         else:
@@ -139,14 +139,14 @@ class MissionReport:
         return delivered / total if total else 1.0
 
     def latencies(self, priority: Priority) -> list[Time]:
-        """Posortowane czasy od utworzenia do dostarczenia."""
+        """Sorted times from creation to delivery."""
         return sorted(at - b.created for at, b in self.deliveries if b.priority is priority)
 
     def latency_percentile(self, priority: Priority, percent: float) -> Time:
-        """Percentyl metodą najbliższej rangi."""
+        """Percentile by the nearest-rank method."""
         values = self.latencies(priority)
         if not values:
-            raise ValueError("brak dostarczonych paczek tej klasy")
+            raise ValueError("no delivered bundles of this class")
         return values[max(1, math.ceil(percent / 100 * len(values))) - 1]
 
     def peak_memory(self, node: str) -> int:
@@ -154,7 +154,7 @@ class MissionReport:
 
 
 class Mission:
-    """Buduje sieć, uruchamia symulację i zbiera wyniki przez punkty śledzenia."""
+    """Builds the network, runs the simulation and collects results through trace sources."""
 
     def __init__(self, config: MissionConfig | None = None) -> None:
         self.config = cfg = config if config is not None else MissionConfig()
@@ -167,14 +167,14 @@ class Mission:
         rover_plan = ContactPlan(cfg.orbit, cfg.rover_pass)
         earth_plan = ContactPlan(cfg.orbit, cfg.earth_visible, cfg.rover_pass)
         near = milliseconds(3)
-        # Ziemia nadaje z wyprzedzeniem, by sygnał trafił w okno widoczności orbitera.
+        # Earth transmits early so that the signal hits the orbiter's visibility window.
         uplink_plan = earth_plan.shifted(-cfg.earth_delay)
         self.uhf = self._link(cfg.data_rate_bps, near, rover_plan)
         self.uhf_ack = self._link(cfg.ack_rate_bps, near, rover_plan)
         self.downlink = self._link(cfg.data_rate_bps, cfg.earth_delay, earth_plan, cfg.flares)
         self.uplink = self._link(cfg.ack_rate_bps, cfg.earth_delay, uplink_plan, cfg.flares)
 
-        self.rover = self._relay("lazik", cfg.rover_memory, self.uhf, self.uhf_ack, seconds(2))
+        self.rover = self._relay("rover", cfg.rover_memory, self.uhf, self.uhf_ack, seconds(2))
         self.orbiter = self._relay(
             "orbiter", cfg.orbiter_memory, self.downlink, self.uplink, seconds(30)
         )
@@ -206,7 +206,7 @@ class Mission:
             )
         ]
 
-    # --- budowa sieci ---------------------------------------------------
+    # --- network construction -------------------------------------------
 
     def _link(self, rate: float, delay: Time, plan: ContactPlan, outages=()) -> Link:
         random = UniformRandomVariable(self._rng)
@@ -228,7 +228,7 @@ class Mission:
         sender.timed_out.connect(self._count_timeout)
         return node
 
-    # --- przepływ danych ------------------------------------------------
+    # --- data flow ------------------------------------------------------
 
     def _generate(self, priority: Priority, size: int) -> None:
         bundle = Bundle(self._next_id, priority, size, self.sim.now)
@@ -251,7 +251,7 @@ class Mission:
         node.get_object(ArqSender).pump()
         return accepted
 
-    # --- statystyki -----------------------------------------------------
+    # --- statistics -----------------------------------------------------
 
     def _count_duplicate(self, _bundle: Bundle) -> None:
         self.report.duplicates += 1
@@ -262,7 +262,7 @@ class Mission:
     def _count_lost_frame(self, _frame: object) -> None:
         self.report.lost_frames += 1
 
-    # --- uruchomienie ---------------------------------------------------
+    # --- running --------------------------------------------------------
 
     def run(self) -> MissionReport:
         for source in self._sources:

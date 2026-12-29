@@ -1,4 +1,4 @@
-"""Jednokierunkowe łącze radiowe."""
+"""A one-way radio link."""
 
 from __future__ import annotations
 
@@ -13,10 +13,10 @@ Frame = Bundle | Ack
 
 
 class Link(SimObject):
-    """Łącze o skończonej przepływności, opóźnieniu, oknach łączności i stratach.
+    """A link with a finite data rate, a delay, contact windows and losses.
 
-    Nadaje jedną ramkę naraz. Ramka ginie losowo z prawdopodobieństwem ``loss``
-    albo zawsze, gdy dociera w czasie zakłócenia z listy ``outages``.
+    It sends one frame at a time. A frame is lost at random with probability
+    ``loss``, or always when it arrives during an outage from ``outages``.
     """
 
     def __init__(
@@ -31,7 +31,7 @@ class Link(SimObject):
     ) -> None:
         super().__init__(sim)
         if not 0 <= loss <= 1:
-            raise ValueError("prawdopodobieństwo straty musi być w przedziale 0..1")
+            raise ValueError("the loss probability must be in 0..1")
         self.rate_bps = rate_bps
         self.delay = delay
         self.plan = plan
@@ -49,7 +49,7 @@ class Link(SimObject):
         return seconds(size * 8 / self.rate_bps)
 
     def next_start(self, size: int, at: Time) -> Time:
-        """Najwcześniejszy możliwy początek nadawania ramki o danym rozmiarze."""
+        """The earliest possible start of sending a frame of the given size."""
         return self.plan.next_fit(at, self.tx_time(size))
 
     @property
@@ -57,7 +57,7 @@ class Link(SimObject):
         return not self._busy
 
     def send(self, frame: Frame) -> None:
-        """Kolejkuje ramkę. Nadawanie zacznie się, gdy pozwoli na to okno."""
+        """Queues a frame. Sending starts when the window allows it."""
         self._queue.append(frame)
         if not self._busy:
             self._start_next()

@@ -1,4 +1,4 @@
-"""Testy elementów scenariusza MarsLink."""
+"""Tests of the MarsLink scenario components."""
 
 import pytest
 
@@ -26,7 +26,7 @@ def link(sim, losses=(1.0,), **options):
     return Link(sim, rng=DeterministicRandomVariable(losses), **settings)
 
 
-# --- plan kontaktów ---------------------------------------------------------
+# --- contact plan -----------------------------------------------------------
 
 
 @pytest.mark.parametrize(
@@ -54,7 +54,7 @@ def test_contact_plan_validation_and_shift():
             ContactPlan(Time(100), Time(duration))
 
 
-# --- bufor ------------------------------------------------------------------
+# --- buffer -----------------------------------------------------------------
 
 
 def test_buffer_serves_most_important_then_oldest(sim):
@@ -108,7 +108,7 @@ def test_requeued_bundle_goes_to_the_front(sim):
     assert buffer.used.value == 100
 
 
-# --- łącze ------------------------------------------------------------------
+# --- link -------------------------------------------------------------------
 
 
 def test_link_serializes_frames_and_adds_delay(sim):
@@ -146,7 +146,7 @@ def test_link_rejects_impossible_probability(sim):
         link(sim, loss=1.5)
 
 
-# --- protokół ---------------------------------------------------------------
+# --- protocol ---------------------------------------------------------------
 
 
 def arq_pair(sim, data_losses, ack_losses=(1.0,), window=10, accept=lambda _: True):
@@ -188,7 +188,7 @@ def test_rejected_bundle_stays_with_the_sender(sim):
     buffer, sender, _, _ = arq_pair(sim, (1.0,), accept=lambda _: next(answers))
     buffer.offer(bundle(1))
     sender.pump()
-    sim.schedule(seconds(15), lambda: buffer.held_ids() == {1} or pytest.fail("paczka zginęła"))
+    sim.schedule(seconds(15), lambda: buffer.held_ids() == {1} or pytest.fail("bundle lost"))
     sim.run()
     assert buffer.held_ids() == set()
 

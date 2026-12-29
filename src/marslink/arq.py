@@ -1,7 +1,7 @@
-"""Niezawodne przesyłanie paczek między sąsiednimi węzłami.
+"""Reliable bundle transfer between neighbouring nodes.
 
-Protokół z selektywnym powtarzaniem. Nadawca zna plan kontaktów, więc licznik
-retransmisji uwzględnia przerwy w łączności (podobnie jak LTP, RFC 5326).
+A selective-repeat protocol. The sender knows the contact plan, so the
+retransmission timer accounts for gaps in connectivity (similar to LTP, RFC 5326).
 """
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ from marslink.link import Link
 
 
 class ArqSender(SimObject):
-    """Wysyła paczki z bufora i ponawia te, których nie potwierdzono na czas."""
+    """Sends bundles from the buffer and resends those not acknowledged in time."""
 
     def __init__(
         self,
@@ -28,7 +28,7 @@ class ArqSender(SimObject):
     ) -> None:
         super().__init__(sim)
         if window < 1:
-            raise ValueError("okno nadawcze musi mieć co najmniej 1 paczkę")
+            raise ValueError("the send window must hold at least 1 bundle")
         self.timed_out = TracedCallback()
         self._buffer = buffer
         self._link = link
@@ -42,18 +42,18 @@ class ArqSender(SimObject):
 
     @property
     def outstanding(self) -> int:
-        """Liczba paczek wysłanych i jeszcze niepotwierdzonych."""
+        """The number of bundles sent and not yet acknowledged."""
         return len(self._timers)
 
     def pump(self) -> None:
-        """Wysyła następną paczkę, jeśli pozwalają na to łącze, okno i plan."""
+        """Sends the next bundle if the link, the window and the plan allow it."""
         bundle = self._buffer.peek()
         if bundle is None or not self._link.is_idle or self.outstanding >= self._window:
             return
         now = self.sim.now
         start = self._link.next_start(bundle.size, now)
         if start > now:
-            # Paczka czeka w buforze, żeby pilniejsza mogła ją jeszcze wyprzedzić.
+            # The bundle waits in the buffer so that a more urgent one can still overtake it.
             if self._wakeup is not None:
                 self.sim.cancel(self._wakeup)
             self._wakeup = self.sim.schedule(start - now, self.pump)
@@ -85,7 +85,7 @@ class ArqSender(SimObject):
 
 
 class ArqReceiver(SimObject):
-    """Potwierdza paczki i przekazuje dalej każdą tylko raz."""
+    """Acknowledges bundles and forwards each of them only once."""
 
     def __init__(
         self, sim: Simulator, link: Link, ack_link: Link, accept: Callable[[Bundle], bool]
@@ -103,5 +103,5 @@ class ArqReceiver(SimObject):
         elif self._accept(bundle):
             self._seen.add(bundle.id)
         else:
-            return  # Brak miejsca: bez potwierdzenia nadawca zachowa paczkę.
+            return  # No room: without an acknowledgement the sender keeps the bundle.
         self._ack_link.send(Ack(bundle.id))

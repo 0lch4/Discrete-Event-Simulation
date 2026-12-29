@@ -1,4 +1,4 @@
-"""Pamięć węzła z priorytetami."""
+"""Node memory with priorities."""
 
 from __future__ import annotations
 
@@ -9,11 +9,11 @@ from marslink.bundle import Bundle, Priority
 
 
 class PriorityBuffer(SimObject):
-    """Pamięć o ograniczonej pojemności.
+    """Memory with a limited capacity.
 
-    Paczka pozostaje w pamięci aż do potwierdzenia przez następny węzeł. Gdy
-    brakuje miejsca, nowa paczka wypiera oczekujące paczki o niższym
-    priorytecie, zaczynając od najmniej ważnych i najstarszych.
+    A bundle stays in memory until the next node acknowledges it. When there is
+    no room, a new bundle evicts waiting bundles of lower priority, starting with
+    the least important and oldest ones.
     """
 
     def __init__(self, sim: Simulator, capacity: int) -> None:
@@ -27,7 +27,7 @@ class PriorityBuffer(SimObject):
         self._in_flight: dict[int, Bundle] = {}
 
     def offer(self, bundle: Bundle) -> bool:
-        """Próbuje przyjąć paczkę. Zwraca ``False``, gdy nie ma na nią miejsca."""
+        """Tries to accept a bundle. Returns ``False`` when there is no room for it."""
         missing = self.used.value + bundle.size - self.capacity
         victims: list[Bundle] = []
         for priority in sorted(Priority, reverse=True):
@@ -48,30 +48,30 @@ class PriorityBuffer(SimObject):
         return True
 
     def peek(self) -> Bundle | None:
-        """Najważniejsza, a wśród równych najstarsza paczka czekająca na wysłanie."""
+        """The most important, and among equals the oldest, bundle waiting to be sent."""
         for priority in Priority:
             if self._waiting[priority]:
                 return next(iter(self._waiting[priority].values()))
         return None
 
     def checkout(self, bundle: Bundle) -> None:
-        """Oznacza paczkę jako wysłaną. Nadal zajmuje ona miejsce."""
+        """Marks the bundle as sent. It still takes up room."""
         self._in_flight[bundle.id] = self._waiting[bundle.priority].pop(bundle.id)
 
     def requeue(self, bundle: Bundle) -> None:
-        """Przywraca niepotwierdzoną paczkę na początek jej klasy."""
+        """Puts an unacknowledged bundle back at the front of its class."""
         del self._in_flight[bundle.id]
         waiting = self._waiting[bundle.priority]
         waiting[bundle.id] = bundle
         waiting.move_to_end(bundle.id, last=False)
 
     def release(self, bundle_id: int) -> None:
-        """Zwalnia miejsce po paczce. Nieznany identyfikator jest ignorowany."""
+        """Frees the room taken by a bundle. An unknown id is ignored."""
         for store in (self._in_flight, *self._waiting.values()):
             bundle = store.pop(bundle_id, None)
             if bundle is not None:
                 self.used.value -= bundle.size
 
     def held_ids(self) -> set[int]:
-        """Identyfikatory wszystkich przechowywanych paczek."""
+        """The ids of all stored bundles."""
         return set(self._in_flight).union(*self._waiting.values())

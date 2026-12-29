@@ -24,7 +24,7 @@ python -m venv .venv
 .venv\Scripts\Activate.ps1
 pip install -e ".[test]"
 
-marslink --wariant rozblysk    # the scenario (solar flare variant)
+marslink --preset solar-flare  # the scenario (solar flare preset)
 python examples/mm1.py         # engine example: M/M/1 queue vs. theory
 pytest                         # all tests
 ```
