@@ -53,6 +53,11 @@ builds the report and packs the sources. Download the artifacts from the latest 
 
 Unpack D2.2 and D2.3 into the same directory to run the tests.
 
+The **Tests** workflow (every push and pull request) uploads `test-reports`: unpack it and open
+`index.html` – a summary of the three pyramid levels with links to the pytest-html reports
+(`unit.html`, `integration.html`, `acceptance.html`) and HTML coverage reports (`htmlcov-*/`).
+The same files are written locally to `reports/` by `python tools/run_tests.py`.
+
 ## Building the deliverables locally
 Requires Chrome or Edge (headless printing to PDF); `CHROME` may point to the browser executable.
 Title page data lives in `report/metryczka.json`.
