@@ -1,5 +1,11 @@
 {
-  "autorzy": ["[imię i nazwisko, nr albumu]", "[imię i nazwisko, nr albumu]"],
-  "grupa": "[numer grupy]",
-  "prowadzacy": "[prowadzący]"
+  "autorzy": [
+    "Bartosz Olszewski, 294756",
+    "Konrad Mauersberg, 263734",
+    "Adam Ślusarski, 273144",
+    "Maciej Ostojewski, 273190",
+    "Aleksandra Czaińska, 273155"
+  ],
+  "grupa": "2",
+  "prowadzacy": "dr inż. Michał Kucharzak"
 }

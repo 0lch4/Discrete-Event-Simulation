@@ -224,3 +224,6 @@ __marimo__/
 
 # Wyniki testów generowane przez tools/
 /reports/
+
+# Lokalne notatki dla Claude
+CLAUDE.md
