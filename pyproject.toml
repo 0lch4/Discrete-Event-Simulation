@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "mini-des"
 version = "1.0.0"
-description = "Miniaturowy silnik DES wzorowany na ns-3 oraz scenariusz MarsLink"
+description = "A miniature DES engine modelled on ns-3 and the MarsLink scenario"
 requires-python = ">=3.11"
 dependencies = []
 
@@ -24,18 +24,18 @@ testpaths = ["tests"]
 pythonpath = ["src", "examples"]
 addopts = "--strict-markers --import-mode=importlib"
 markers = [
-    "unit: testy jednostkowe (jedna klasa w izolacji)",
-    "integration: testy integracji modułów silnika DES",
-    "acceptance: testy akceptacyjne scenariusza MarsLink",
-    "KA1: kryterium akceptacji 1",
-    "KA2: kryterium akceptacji 2",
-    "KA3: kryterium akceptacji 3",
-    "KA4: kryterium akceptacji 4",
-    "KA5: kryterium akceptacji 5",
-    "KA6: kryterium akceptacji 6",
-    "KA7: kryterium akceptacji 7",
-    "KA8: kryterium akceptacji 8",
-    "KA9: kryterium akceptacji 9",
+    "unit: unit tests (one class in isolation)",
+    "integration: integration tests of the DES engine modules",
+    "acceptance: acceptance tests of the MarsLink scenario",
+    "KA1: acceptance criterion 1",
+    "KA2: acceptance criterion 2",
+    "KA3: acceptance criterion 3",
+    "KA4: acceptance criterion 4",
+    "KA5: acceptance criterion 5",
+    "KA6: acceptance criterion 6",
+    "KA7: acceptance criterion 7",
+    "KA8: acceptance criterion 8",
+    "KA9: acceptance criterion 9",
 ]
 
 [tool.coverage.run]

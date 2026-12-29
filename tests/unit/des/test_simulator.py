@@ -1,4 +1,4 @@
-"""Simulator w izolacji: prawdziwą kolejkę zastępuje prosta atrapa."""
+"""Simulator in isolation: a simple fake replaces the real event queue."""
 
 import pytest
 
@@ -79,11 +79,11 @@ def test_simultaneous_events_run_in_scheduling_order(sim, log):
 
 
 def test_schedule_now_runs_after_pending_events_of_the_same_time(sim, log):
-    sim.schedule(Time(1), lambda: sim.schedule_now(log.append, "teraz"))
-    sim.schedule(Time(1), log.append, "wcześniej zaplanowane")
-    sim.schedule(Time(2), log.append, "później")
+    sim.schedule(Time(1), lambda: sim.schedule_now(log.append, "now"))
+    sim.schedule(Time(1), log.append, "scheduled earlier")
+    sim.schedule(Time(2), log.append, "later")
     sim.run()
-    assert log == ["wcześniej zaplanowane", "teraz", "później"]
+    assert log == ["scheduled earlier", "now", "later"]
 
 
 def test_scheduling_in_the_past_is_rejected(sim):
@@ -125,7 +125,7 @@ def test_removed_event_leaves_the_queue(sim, log):
     sim.remove(event)
     assert sim.queued_events == 0
     assert sim.is_expired(event)
-    sim.remove(event)  # ponowne usunięcie jest nieszkodliwe
+    sim.remove(event)  # removing it again is harmless
     sim.run()
     assert log == []
 
@@ -170,13 +170,13 @@ def test_immediate_stop_keeps_remaining_events(sim, log):
 
 
 def test_simulation_can_be_resumed_after_stop(sim, log):
-    sim.schedule(Time(1), log.append, "przed")
+    sim.schedule(Time(1), log.append, "before")
     sim.stop(Time(5))
-    sim.schedule(Time(9), log.append, "po")
+    sim.schedule(Time(9), log.append, "after")
     sim.run()
-    assert (log, sim.now) == (["przed"], Time(5))
+    assert (log, sim.now) == (["before"], Time(5))
     sim.run()
-    assert (log, sim.now) == (["przed", "po"], Time(9))
+    assert (log, sim.now) == (["before", "after"], Time(9))
 
 
 def test_run_is_not_reentrant(sim):
@@ -190,24 +190,24 @@ def test_simulator_is_usable_after_callback_error(sim, log):
         raise ZeroDivisionError
 
     sim.schedule_with_context(3, Time(1), fail)
-    sim.schedule(Time(2), log.append, "dalej")
+    sim.schedule(Time(2), log.append, "onwards")
     with pytest.raises(ZeroDivisionError):
         sim.run()
     assert sim.context is None
     sim.run()
-    assert log == ["dalej"]
+    assert log == ["onwards"]
 
 
 def test_destroy_runs_final_actions_in_order_and_drops_events(sim, log):
-    pending = sim.schedule(Time(1), log.append, "nigdy")
-    sim.schedule_destroy(log.append, "pierwsza")
-    sim.schedule_destroy(log.append, "druga")
+    pending = sim.schedule(Time(1), log.append, "never")
+    sim.schedule_destroy(log.append, "first")
+    sim.schedule_destroy(log.append, "second")
     sim.destroy()
-    assert log == ["pierwsza", "druga"]
+    assert log == ["first", "second"]
     assert sim.queued_events == 0
     assert sim.is_expired(pending)
     sim.destroy()
-    assert log == ["pierwsza", "druga"]
+    assert log == ["first", "second"]
 
 
 @pytest.mark.parametrize("method", ["cancel", "remove"])

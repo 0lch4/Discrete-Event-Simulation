@@ -1,4 +1,4 @@
-"""Integracja modułów silnika DES, bez atrap."""
+"""Integration of the DES engine modules, without test doubles."""
 
 import random
 
@@ -118,7 +118,7 @@ def test_periodic_timer_restarts_itself(sim):
 
 def test_timeout_is_cancelled_by_reply(sim):
     timeouts = []
-    timer = Timer(sim, timeouts.append, "brak odpowiedzi")
+    timer = Timer(sim, timeouts.append, "no reply")
     timer.schedule(seconds(5))
     sim.schedule(seconds(4), timer.cancel)
     sim.run()
@@ -158,7 +158,7 @@ def poisson_arrivals(run):
 
 def test_poisson_process_has_expected_intensity_and_is_repeatable():
     arrivals = poisson_arrivals(run=1)
-    # Średnio 10 000 zdarzeń, odchylenie standardowe 100. Tolerancja to 4 odchylenia.
+    # 10,000 events on average, standard deviation 100. The tolerance is 4 deviations.
     assert len(arrivals) == pytest.approx(10_000, abs=400)
     assert arrivals == poisson_arrivals(run=1)
     assert arrivals != poisson_arrivals(run=2)
@@ -168,7 +168,7 @@ def test_poisson_process_has_expected_intensity_and_is_repeatable():
 
 
 class Heater(SimObject):
-    """Grzeje od inicjalizacji, a stan ogłasza przez punkty śledzenia."""
+    """Heats from initialization on and announces its state through trace sources."""
 
     def __init__(self, sim):
         super().__init__(sim)
@@ -187,7 +187,7 @@ class Heater(SimObject):
 
 
 class Thermostat(SimObject):
-    """Znajduje grzałkę w swojej grupie i zatrzymuje symulację przy 30 stopniach."""
+    """Finds the heater in its group and stops the simulation at 30 degrees."""
 
     def do_initialize(self):
         self.get_object(Heater).temperature.changed.connect(self._check)
@@ -224,11 +224,11 @@ def test_context_follows_message_between_nodes(sim):
     assert log == [(2, "ping", milliseconds(5)), (1, "pong", milliseconds(10))]
 
 
-# --- IT-5: cały silnik kontra teoria ----------------------------------------
+# --- IT-5: the whole engine against theory ---------------------------------
 
 
 def test_mm1_queue_matches_theory():
-    """Średni czas pobytu w M/M/1 wynosi 1 / (mu - lambda)."""
+    """The mean time in an M/M/1 system is 1 / (mu - lambda)."""
     runs = [simulate(5, 10, seconds(2_000), run=run) for run in range(1, 6)]
     average = sum(r.mean_time_in_system for r in runs) / len(runs)
     assert average == pytest.approx(1 / (10 - 5), rel=0.05)

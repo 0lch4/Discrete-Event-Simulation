@@ -27,7 +27,7 @@ def test_cancelled_event_does_nothing():
 
 def test_callback_must_be_callable():
     with pytest.raises(TypeError):
-        EventImpl("to nie jest funkcja")
+        EventImpl("not a function")
 
 
 def make(ts, uid, context=None):

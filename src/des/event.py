@@ -1,4 +1,4 @@
-"""Zdarzenie i jego uchwyt (odpowiedniki ``ns3::EventImpl`` i ``ns3::EventId``)."""
+"""An event and its handle (counterparts of ``ns3::EventImpl`` and ``ns3::EventId``)."""
 
 from __future__ import annotations
 
@@ -7,13 +7,13 @@ from typing import Any
 
 
 class EventImpl:
-    """Akcja do wykonania w przyszłości. Anulowana akcja nic nie robi."""
+    """An action to run in the future. A cancelled action does nothing."""
 
     __slots__ = ("_args", "_callback", "_cancelled")
 
     def __init__(self, callback: Callable[..., Any], args: tuple = ()) -> None:
         if not callable(callback):
-            raise TypeError("zdarzenie wymaga obiektu wywoływalnego")
+            raise TypeError("an event requires a callable")
         self._callback = callback
         self._args = args
         self._cancelled = False
@@ -31,10 +31,10 @@ class EventImpl:
 
 
 class EventId:
-    """Uchwyt zdarzenia: klucz porządkujący ``(ts, uid)``, kontekst i akcja.
+    """Event handle: the ordering key ``(ts, uid)``, the context and the action.
 
-    ``uid`` rośnie z każdym zaplanowanym zdarzeniem, więc zdarzenia o tym samym
-    czasie wykonują się w kolejności planowania (FIFO).
+    ``uid`` grows with every scheduled event, so events with the same time run
+    in the order they were scheduled (FIFO).
     """
 
     __slots__ = ("context", "impl", "ts", "uid")

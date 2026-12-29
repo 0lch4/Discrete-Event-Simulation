@@ -1,86 +1,85 @@
-# language: pl
-Właściwość: Łączność łazika marsjańskiego z Ziemią
-  Jako kierownik misji
-  chcę otrzymywać dane z łazika przez orbiter
-  aby prowadzić badania i szybko reagować na awarie.
+Feature: Communication between a Mars rover and Earth
+  As a mission controller
+  I want to receive data from the rover through the orbiter
+  so that I can carry out research and react quickly to failures.
 
   @KA1
-  Scenariusz: TA-01 Komplet danych w typowej dobie
-    Zakładając misję w wariancie "nominalny"
-    Gdy misja dobiegnie końca
-    Wtedy Ziemia ma 100% danych każdej klasy
-    Oraz żadna paczka nie została utracona
+  Scenario: TA-01 Complete data in a typical day
+    Given a mission with the "nominal" preset
+    When the mission ends
+    Then Earth has 100% of the data of every class
+    And no bundle was lost
 
   @KA2
-  Szablon scenariusza: TA-02 Alarmy docierają na czas
-    Zakładając misję w wariancie "<wariant>"
-    Gdy misja zostanie powtórzona 5 razy
-    Wtedy 95% alarmów dociera w czasie do 150 minut
-    Oraz mediana czasu dostarczenia alarmu jest krótsza niż danych naukowych
+  Scenario Outline: TA-02 Alarms arrive on time
+    Given a mission with the "<preset>" preset
+    When the mission is repeated 5 times
+    Then 95% of alarms arrive within 150 minutes
+    And the median alarm delivery time is shorter than for science data
 
-    Przykłady:
-      | wariant     |
-      | nominalny   |
-      | szum        |
-      | daleki-mars |
+    Examples:
+      | preset   |
+      | nominal  |
+      | noise    |
+      | far-mars |
 
   @KA3
-  Scenariusz: TA-03 Każda paczka trafia do odbiorcy dokładnie raz
-    Zakładając misję w wariancie "szum"
-    Gdy misja dobiegnie końca
-    Wtedy sieć odrzuciła co najmniej 1 duplikat
-    Oraz odbiorca nie dostał żadnej paczki dwukrotnie
+  Scenario: TA-03 Every bundle reaches the receiver exactly once
+    Given a mission with the "noise" preset
+    When the mission ends
+    Then the network discarded at least 1 duplicate
+    And the receiver got no bundle twice
 
   @KA4
-  Szablon scenariusza: TA-04 Zakłócenia nie powodują utraty danych
-    Zakładając misję w wariancie "nominalny"
-    Oraz utratę <straty>% ramek na każdym łączu
-    Gdy misja dobiegnie końca
-    Wtedy Ziemia ma 100% danych każdej klasy
+  Scenario Outline: TA-04 Interference does not cause data loss
+    Given a mission with the "nominal" preset
+    And a loss of <loss>% of frames on every link
+    When the mission ends
+    Then Earth has 100% of the data of every class
 
-    Przykłady:
-      | straty |
-      | 0      |
-      | 10     |
-      | 25     |
+    Examples:
+      | loss |
+      | 0    |
+      | 10   |
+      | 25   |
 
   @KA5
-  Scenariusz: TA-05 Powrót do pracy po rozbłysku słonecznym
-    Zakładając misję w wariancie "rozblysk"
-    Gdy misja dobiegnie końca
-    Wtedy w czasie rozbłysku Ziemia nie odebrała żadnej paczki
-    Oraz zaległe dane dotarły w ciągu 4 godzin od końca rozbłysku
-    Oraz Ziemia ma 100% danych każdej klasy
+  Scenario: TA-05 Recovery after a solar flare
+    Given a mission with the "solar-flare" preset
+    When the mission ends
+    Then Earth received no bundle during the flare
+    And the backlog arrived within 4 hours after the end of the flare
+    And Earth has 100% of the data of every class
 
   @KA6
-  Scenariusz: TA-06 Przy braku pamięci przepadają tylko dane naukowe
-    Zakładając misję w wariancie "mala-pamiec"
-    Gdy misja dobiegnie końca
-    Wtedy Ziemia ma 100% danych klasy "alarmy"
-    Oraz Ziemia ma 100% danych klasy "telemetria"
-    Oraz część danych klasy "nauka" została utracona
-    Oraz los każdej paczki jest znany
+  Scenario: TA-06 When memory runs out only science data is lost
+    Given a mission with the "small-memory" preset
+    When the mission ends
+    Then Earth has 100% of the data of class "alarms"
+    And Earth has 100% of the data of class "telemetry"
+    And part of the data of class "science" was lost
+    And the fate of every bundle is known
 
   @KA7
-  Scenariusz: TA-07 Łącze jest dobrze wykorzystane mimo opóźnienia
-    Zakładając misję w wariancie "nominalny"
-    Gdy misja dobiegnie końca
-    Wtedy dostarcza co najmniej 10 razy więcej bajtów niż wariant "stop-and-wait"
+  Scenario: TA-07 The link is well utilised despite the delay
+    Given a mission with the "nominal" preset
+    When the mission ends
+    Then it delivers at least 10 times more bytes than the "stop-and-wait" preset
 
   @KA8
-  Szablon scenariusza: TA-08 Nadawanie tylko w oknach łączności
-    Zakładając misję w wariancie "<wariant>"
-    Gdy misja dobiegnie końca
-    Wtedy każda transmisja łazika i orbitera mieści się w oknie łączności
+  Scenario Outline: TA-08 Transmission only in contact windows
+    Given a mission with the "<preset>" preset
+    When the mission ends
+    Then every rover and orbiter transmission fits in a contact window
 
-    Przykłady:
-      | wariant   |
-      | nominalny |
-      | rozblysk  |
+    Examples:
+      | preset      |
+      | nominal     |
+      | solar-flare |
 
   @KA9
-  Scenariusz: TA-09 Wynik da się odtworzyć
-    Zakładając misję w wariancie "szum"
-    Gdy misja dobiegnie końca
-    Wtedy powtórzenie z tym samym ziarnem daje identyczny wynik
-    Oraz powtórzenie z innym numerem przebiegu daje inny wynik
+  Scenario: TA-09 The result is reproducible
+    Given a mission with the "noise" preset
+    When the mission ends
+    Then a repetition with the same seed gives an identical result
+    And a repetition with a different run number gives a different result

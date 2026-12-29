@@ -1,7 +1,7 @@
-"""Pomiar wydajności silnika: model hold, porównanie obu kolejek zdarzeń.
+"""Engine benchmark: the hold model, comparing both event queues.
 
-W modelu hold każde wykonane zdarzenie planuje następne, więc w kolejce stale
-jest tyle samo zdarzeń. Podawana jest mediana z powtórzeń.
+In the hold model every executed event schedules the next one, so the queue always
+holds the same number of events. The median of the repetitions is reported.
 """
 
 from __future__ import annotations

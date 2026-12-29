@@ -1,4 +1,4 @@
-"""Obiekt bazowy modeli (odpowiednik ``ns3::Object``)."""
+"""Base object of models (counterpart of ``ns3::Object``)."""
 
 from __future__ import annotations
 
@@ -10,11 +10,11 @@ T = TypeVar("T", bound="SimObject")
 
 
 class SimObject:
-    """Obiekt z cyklem życia i agregacją.
+    """An object with a life cycle and aggregation.
 
-    Agregacja łączy obiekty w jedną grupę, np. węzeł z buforem i nadajnikiem.
-    Każdy członek grupy może odnaleźć pozostałych po typie, więc funkcje węzła
-    rozszerza się bez dziedziczenia.
+    Aggregation joins objects into one group, e.g. a node with a buffer and a
+    transmitter. Every member of the group can find the others by type, so node
+    features are added without inheritance.
     """
 
     def __init__(self, sim: Simulator) -> None:
@@ -24,40 +24,40 @@ class SimObject:
         self._disposed = False
 
     def aggregate(self, other: SimObject) -> None:
-        """Łączy grupę tego obiektu z grupą ``other``."""
+        """Merges the group of this object with the group of ``other``."""
         if other in self._aggregates:
-            raise ValueError("obiekty są już połączone")
+            raise ValueError("the objects are already aggregated")
         own_types = {type(member) for member in self._aggregates}
         for member in other._aggregates:
             if type(member) in own_types:
-                raise ValueError(f"grupa ma już obiekt typu {type(member).__name__}")
+                raise ValueError(f"the group already has an object of type {type(member).__name__}")
         merged = self._aggregates + other._aggregates
         for member in merged:
             member._aggregates = merged
 
     def get_object(self, kind: type[T]) -> T | None:
-        """Zwraca członka grupy o podanym typie albo ``None``."""
+        """Returns the group member of the given type or ``None``."""
         for member in self._aggregates:
             if isinstance(member, kind):
                 return member
         return None
 
     def initialize(self) -> None:
-        """Inicjalizuje całą grupę. Każdy obiekt dokładnie raz."""
+        """Initializes the whole group, every object exactly once."""
         for member in list(self._aggregates):
             if not member._initialized:
                 member._initialized = True
                 member.do_initialize()
 
     def dispose(self) -> None:
-        """Zwalnia całą grupę. Każdy obiekt dokładnie raz."""
+        """Disposes of the whole group, every object exactly once."""
         for member in list(self._aggregates):
             if not member._disposed:
                 member._disposed = True
                 member.do_dispose()
 
     def do_initialize(self) -> None:
-        """Punkt rozszerzenia dla klas pochodnych."""
+        """Extension point for subclasses."""
 
     def do_dispose(self) -> None:
-        """Punkt rozszerzenia dla klas pochodnych."""
+        """Extension point for subclasses."""

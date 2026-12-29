@@ -1,8 +1,8 @@
-"""Testy mutacyjne silnika DES.
+"""Mutation testing of the DES engine.
 
-Narzędzie wprowadza do kodu pojedyncze błędy (mutanty) i sprawdza, czy testy
-jednostkowe je wykryją. Oryginalne pliki nie są zmieniane: każdy proces pracuje
-na własnej kopii w katalogu tymczasowym.
+The tool introduces single faults (mutants) into the code and checks whether the
+unit tests detect them. The original files are not modified: every process works
+on its own copy in a temporary directory.
 """
 
 from __future__ import annotations
@@ -44,26 +44,26 @@ ARITHMETIC = {
 
 
 def mutations(tree: ast.AST):
-    """Zwraca opis i funkcję wprowadzającą zmianę dla każdego możliwego mutanta."""
+    """Yields a description and a function applying the change for every possible mutant."""
     for node in ast.walk(tree):
         if isinstance(node, ast.Compare) and type(node.ops[0]) in COMPARE:
             new = COMPARE[type(node.ops[0])]
-            yield node, "porównanie", lambda n=node, o=new: n.ops.__setitem__(0, o())
+            yield node, "comparison", lambda n=node, o=new: n.ops.__setitem__(0, o())
         elif isinstance(node, (ast.BinOp, ast.AugAssign)) and type(node.op) in ARITHMETIC:
-            # Operator | w adnotacjach typów nie jest na liście, więc zostaje pominięty.
+            # The | operator in type annotations is not on the list, so it is skipped.
             new = ARITHMETIC[type(node.op)]
-            yield node, "arytmetyka", lambda n=node, o=new: setattr(n, "op", o())
+            yield node, "arithmetic", lambda n=node, o=new: setattr(n, "op", o())
         elif isinstance(node, ast.BoolOp):
             new = ast.Or if isinstance(node.op, ast.And) else ast.And
-            yield node, "logika", lambda n=node, o=new: setattr(n, "op", o())
+            yield node, "logic", lambda n=node, o=new: setattr(n, "op", o())
         elif isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.Not):
-            yield node, "logika", lambda n=node: setattr(n, "op", ast.UAdd())
+            yield node, "logic", lambda n=node: setattr(n, "op", ast.UAdd())
         elif isinstance(node, ast.Constant) and isinstance(node.value, bool):
-            yield node, "stała", lambda n=node: setattr(n, "value", not n.value)
+            yield node, "constant", lambda n=node: setattr(n, "value", not n.value)
         elif isinstance(node, ast.Constant) and isinstance(node.value, (int, float)):
-            yield node, "stała", lambda n=node: setattr(n, "value", n.value + 1)
+            yield node, "constant", lambda n=node: setattr(n, "value", n.value + 1)
         elif isinstance(node, ast.Expr) and isinstance(node.value, ast.Call):
-            yield node, "usunięcie wywołania", lambda n=node: setattr(n, "value", ast.Constant(0))
+            yield node, "call removal", lambda n=node: setattr(n, "value", ast.Constant(0))
 
 
 def build_mutants() -> list[dict]:
@@ -89,7 +89,7 @@ def build_mutants() -> list[dict]:
 
 
 def run_tests(source_dir: Path) -> bool:
-    """Zwraca ``True``, gdy testy przechodzą, czyli mutant przeżył."""
+    """Returns ``True`` when the tests pass, i.e. the mutant survived."""
     command = [sys.executable, "-B", "-m", "pytest", "-x", "-q", "tests/unit/des"]
     command += ["-p", "no:cacheprovider", "-p", "no:pytest_cov", "-p", "no:pytest-bdd"]
     command += ["-o", f"pythonpath={source_dir.as_posix()}"]
@@ -121,7 +121,7 @@ def main() -> int:
     args = parser.parse_args()
 
     if not check({"file": ""})["survived"]:
-        print("Testy nie przechodzą na niezmienionym kodzie, więc wynik byłby bez znaczenia.")
+        print("The tests fail on the unmodified code, so the result would be meaningless.")
         return 1
     with ThreadPoolExecutor(args.workers) as pool:
         results = list(pool.map(check, build_mutants()))
@@ -132,10 +132,10 @@ def main() -> int:
     args.output.write_text(json.dumps(results, ensure_ascii=False, indent=1), encoding="utf-8")
 
     killed = len(results) - len(survivors)
-    print(f"Mutanty: {len(results)}, wykryte: {killed} ({killed / len(results):.1%})")
-    print("Rodzaje:", dict(Counter(r["kind"] for r in results)))
+    print(f"Mutants: {len(results)}, killed: {killed} ({killed / len(results):.1%})")
+    print("Kinds:", dict(Counter(r["kind"] for r in results)))
     for r in survivors:
-        print(f"  przeżył {r['file']}:{r['line']}: {r['before']}  =>  {r['after']}")
+        print(f"  survived {r['file']}:{r['line']}: {r['before']}  =>  {r['after']}")
     return 0
 
 

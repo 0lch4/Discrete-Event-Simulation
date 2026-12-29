@@ -7,8 +7,8 @@ Przed spotkaniem: aktywuj środowisko, uruchom raz `pytest`, powiększ czcionkę
 | 1 min | Pomysł | rysunek 4 w raporcie | Łazik nie widzi Ziemi, a potwierdzenie wraca po 25 minutach |
 | 2 min | Silnik | `src/des/simulator.py`, metoda `_process_one_event` | Zegar skacze do następnego zdarzenia. Równe czasy rozstrzyga numer zdarzenia |
 | 1 min | Zgodność z teorią | `python examples/mm1.py` | Wynik kolejki M/M/1 zgadza się ze wzorem |
-| 2 min | Scenariusz | `marslink`, potem `marslink --wariant rozblysk` | Pamięć orbitera rośnie podczas rozbłysku, potem zaległości znikają |
-| 1 min | Awaria pamięci | `marslink --wariant mala-pamiec` | Przepadają tylko dane naukowe |
+| 2 min | Scenariusz | `marslink`, potem `marslink --preset solar-flare` | Pamięć orbitera rośnie podczas rozbłysku, potem zaległości znikają |
+| 1 min | Awaria pamięci | `marslink --preset small-memory` | Przepadają tylko dane naukowe |
 | 1 min | Piramida | `python tools/run_tests.py` | Trzy poziomy, 100% pokrycia silnika |
 | 2 min | Celowy błąd | patrz niżej | Test wykrywa błąd na każdym poziomie, na którym ma znaczenie |
 

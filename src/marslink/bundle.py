@@ -1,4 +1,4 @@
-"""Jednostki danych przesyłane w sieci."""
+"""Data units sent over the network."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from des import Time
 
 
 class Priority(IntEnum):
-    """Klasa danych. Mniejsza liczba oznacza ważniejsze dane."""
+    """Data class. A smaller number means more important data."""
 
     ALARM = 0
     TELEMETRY = 1
@@ -18,7 +18,7 @@ class Priority(IntEnum):
 
 @dataclass(frozen=True)
 class Bundle:
-    """Paczka danych użytkowych utworzona przez łazik."""
+    """A bundle of user data created by the rover."""
 
     id: int
     priority: Priority
@@ -28,7 +28,7 @@ class Bundle:
 
 @dataclass(frozen=True)
 class Ack:
-    """Potwierdzenie przejęcia odpowiedzialności za paczkę."""
+    """An acknowledgement that custody of a bundle was taken over."""
 
     bundle_id: int
     size: int = 32

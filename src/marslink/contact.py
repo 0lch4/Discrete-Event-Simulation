@@ -1,4 +1,4 @@
-"""Plan kontaktów: kiedy dwa węzły się widzą."""
+"""Contact plan: when two nodes can see each other."""
 
 from __future__ import annotations
 
@@ -8,14 +8,14 @@ _ZERO = Time(0)
 
 
 class ContactPlan:
-    """Okna łączności powtarzane co ``period``, każde o długości ``duration``.
+    """Contact windows repeated every ``period``, each ``duration`` long.
 
-    Okna trwają od ``offset + k * period`` dla każdego całkowitego ``k``.
+    The windows start at ``offset + k * period`` for every integer ``k``.
     """
 
     def __init__(self, period: Time, duration: Time, offset: Time = _ZERO) -> None:
         if not _ZERO < duration <= period:
-            raise ValueError("okno musi być dodatnie i nie dłuższe niż okres")
+            raise ValueError("the window must be positive and not longer than the period")
         self.period = period
         self.duration = duration
         self.offset = offset
@@ -24,14 +24,14 @@ class ContactPlan:
         return (at - self.offset) % self.period < self.duration
 
     def next_fit(self, at: Time, length: Time) -> Time:
-        """Najwcześniejsza chwila od ``at``, w której nadawanie zmieści się w oknie."""
+        """The earliest time from ``at`` at which a transmission fits in a window."""
         if length > self.duration:
-            raise ValueError("transmisja jest dłuższa niż okno łączności")
+            raise ValueError("the transmission is longer than the contact window")
         phase = (at - self.offset) % self.period
         if phase + length <= self.duration:
             return at
         return at - phase + self.period
 
     def shifted(self, delta: Time) -> ContactPlan:
-        """Ten sam plan przesunięty w czasie."""
+        """The same plan shifted in time."""
         return ContactPlan(self.period, self.duration, self.offset + delta)
