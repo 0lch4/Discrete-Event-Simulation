@@ -27,5 +27,7 @@ jobs:
         with:
           name: test-reports
           path: |
+            reports/*.html
+            reports/htmlcov-*/
             reports/*.xml
             reports/*.json
