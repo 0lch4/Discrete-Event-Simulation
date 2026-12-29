@@ -9,6 +9,7 @@ from __future__ import annotations
 import html
 import io
 import json
+import os
 import platform
 import re
 import shutil
@@ -412,6 +413,9 @@ def render() -> str:
         path = r"HARDWARE\DESCRIPTION\System\CentralProcessor\0"
         with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, path) as key:
             cpu = winreg.QueryValueEx(key, "ProcessorNameString")[0].strip()
+    elif Path("/proc/cpuinfo").exists():
+        found = re.search(r"model name\s*:\s*(.+)", Path("/proc/cpuinfo").read_text())
+        cpu = found.group(1).strip() if found else ""
 
     values = {
         "autorzy": "<br>".join(map(html.escape, info["autorzy"])),
@@ -488,6 +492,7 @@ def render() -> str:
 
 def print_pdf(text: str, target: Path) -> None:
     candidates = [
+        os.environ.get("CHROME"),
         shutil.which("chrome"),
         shutil.which("google-chrome"),
         shutil.which("chromium"),
