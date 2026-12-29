@@ -1,4 +1,4 @@
-"""Licznik czasu (odpowiednik ``ns3::Timer``)."""
+"""A timer (counterpart of ``ns3::Timer``)."""
 
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ class TimerState(Enum):
 
 
 class Timer:
-    """Jednorazowy licznik, który można uruchamiać ponownie, wstrzymać i anulować."""
+    """A one-shot timer that can be restarted, suspended and cancelled."""
 
     def __init__(self, sim: Simulator, callback: Callable[..., Any], *args: Any) -> None:
         self._sim = sim
@@ -45,7 +45,7 @@ class Timer:
 
     def schedule(self, delay: Time) -> None:
         if self.state is not TimerState.IDLE:
-            raise RuntimeError("licznik jest już uruchomiony")
+            raise RuntimeError("the timer is already running")
         self._event = self._sim.schedule(delay, self._callback, *self._args)
 
     def cancel(self) -> None:
@@ -56,13 +56,13 @@ class Timer:
 
     def suspend(self) -> None:
         if self.state is not TimerState.RUNNING:
-            raise RuntimeError("wstrzymać można tylko działający licznik")
+            raise RuntimeError("only a running timer can be suspended")
         left = self.delay_left
         self.cancel()
         self._suspended_left = left
 
     def resume(self) -> None:
         if self._suspended_left is None:
-            raise RuntimeError("licznik nie jest wstrzymany")
+            raise RuntimeError("the timer is not suspended")
         left, self._suspended_left = self._suspended_left, None
         self.schedule(left)

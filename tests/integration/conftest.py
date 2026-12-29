@@ -1,8 +1,8 @@
-"""Pomiar pokrycia interfejsów między modułami pakietu ``des``.
+"""Interface coverage between the modules of the ``des`` package.
 
-Interfejs to para (moduł wołający, wołana metoda innego modułu). Lista
-``INTERFACES`` wynika z projektu. Profiler zapisuje wywołania, do których
-faktycznie doszło w testach integracyjnych.
+An interface is a pair (calling module, called method of another module). The
+``INTERFACES`` list comes from the design. A profiler records the calls that
+actually happened in the integration tests.
 """
 
 import json

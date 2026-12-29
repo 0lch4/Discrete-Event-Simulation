@@ -1,4 +1,4 @@
-"""Miniaturowy silnik symulacji zdarzeń dyskretnych wzorowany na rdzeniu ns-3."""
+"""A miniature discrete-event simulation engine modelled on the ns-3 core."""
 
 from des.event import EventId, EventImpl
 from des.nstime import (

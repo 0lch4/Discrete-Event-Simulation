@@ -1,4 +1,4 @@
-"""Timer w izolacji: symulator zastępuje atrapa z ręcznie przesuwanym zegarem."""
+"""Timer in isolation: a fake with a manually advanced clock replaces the simulator."""
 
 import pytest
 
@@ -86,7 +86,7 @@ def test_running_timer_cannot_be_started_again(timer):
 
 
 def test_cancelled_timer_does_not_fire(sim, timer, log):
-    timer.cancel()  # anulowanie bezczynnego licznika jest nieszkodliwe
+    timer.cancel()  # cancelling an idle timer is harmless
     timer.schedule(Time(1))
     timer.cancel()
     assert timer.state is TimerState.IDLE

@@ -32,7 +32,7 @@ def test_fraction_is_rounded_to_nearest_nanosecond():
     assert Time.of(1.6, "ns").ns == 2
 
 
-@pytest.mark.parametrize("call", [lambda: Time.of(1, "rok"), lambda: Time(1).to("rok")])
+@pytest.mark.parametrize("call", [lambda: Time.of(1, "year"), lambda: Time(1).to("year")])
 def test_unknown_unit_is_rejected(call):
     with pytest.raises(ValueError):
         call()
@@ -46,7 +46,7 @@ def test_parse_reads_value_and_unit(text, ns):
     assert Time.parse(text).ns == ns
 
 
-@pytest.mark.parametrize("text", ["", "10", "ms", "10 lat", "1.ms"])
+@pytest.mark.parametrize("text", ["", "10", "ms", "10 years", "1.ms"])
 def test_parse_rejects_malformed_text(text):
     with pytest.raises(ValueError):
         Time.parse(text)
@@ -71,7 +71,7 @@ def test_repeated_addition_does_not_accumulate_error():
     for _ in range(1000):
         total += nstime.milliseconds(0.1)
     assert total == nstime.milliseconds(100)
-    assert sum([0.1] * 1000) != 100  # ta sama suma na float jest niedokładna
+    assert sum([0.1] * 1000) != 100  # the same sum on floats is inexact
 
 
 @pytest.mark.parametrize(

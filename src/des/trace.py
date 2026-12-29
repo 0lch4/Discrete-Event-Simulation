@@ -1,7 +1,7 @@
-"""Śledzenie (odpowiedniki ``ns3::TracedCallback`` i ``ns3::TracedValue``).
+"""Tracing (counterparts of ``ns3::TracedCallback`` and ``ns3::TracedValue``).
 
-Model ogłasza, co się stało, i nie wie, kto słucha. Statystyki, logi i testy
-podłączają się z zewnątrz (wzorzec Obserwator).
+A model announces what happened and does not know who is listening. Statistics,
+logs and tests connect from the outside (the Observer pattern).
 """
 
 from __future__ import annotations
@@ -13,7 +13,7 @@ V = TypeVar("V")
 
 
 class TracedCallback:
-    """Lista odbiorców wywoływanych w kolejności podłączenia."""
+    """A list of sinks called in the order they were connected."""
 
     __slots__ = ("_sinks",)
 
@@ -27,7 +27,7 @@ class TracedCallback:
         self._sinks.remove(sink)
 
     def __call__(self, *args: Any) -> None:
-        # Kopia pozwala odbiorcy odłączyć się w trakcie powiadamiania.
+        # The copy lets a sink disconnect itself while being notified.
         for sink in tuple(self._sinks):
             sink(*args)
 
@@ -36,7 +36,7 @@ class TracedCallback:
 
 
 class TracedValue(Generic[V]):
-    """Wartość, która przy zmianie powiadamia odbiorców ``(stara, nowa)``."""
+    """A value that notifies its sinks with ``(old, new)`` when it changes."""
 
     __slots__ = ("_value", "changed")
 

@@ -49,7 +49,7 @@ def test_missing_type_gives_none():
 def test_cannot_aggregate_twice():
     battery, antenna = Battery(), Antenna()
     battery.aggregate(antenna)
-    with pytest.raises(ValueError, match="już połączone"):
+    with pytest.raises(ValueError, match="already aggregated"):
         antenna.aggregate(battery)
 
 

@@ -1,4 +1,4 @@
-"""Wspólny kontrakt interfejsu Scheduler sprawdzany dla obu implementacji."""
+"""The shared Scheduler interface contract, checked for both implementations."""
 
 import random
 

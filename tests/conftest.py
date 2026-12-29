@@ -1,4 +1,4 @@
-"""Nadaje testom znacznik poziomu piramidy na podstawie katalogu."""
+"""Marks every test with its test pyramid level, taken from its directory."""
 
 from pathlib import Path
 

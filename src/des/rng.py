@@ -1,8 +1,8 @@
-"""Liczby losowe (odpowiedniki ``RngSeedManager`` i ``RandomVariableStream``).
+"""Random numbers (counterparts of ``RngSeedManager`` and ``RandomVariableStream``).
 
-Każda zmienna losowa ma własny strumień wyznaczony przez ``(seed, run, stream)``.
-Nowa zmienna w modelu nie zaburza więc wartości pozostałych, a zmiana ``run``
-daje niezależne powtórzenie eksperymentu.
+Every random variable has its own stream determined by ``(seed, run, stream)``.
+A new variable in a model therefore does not disturb the values of the others,
+and changing ``run`` gives an independent replication of the experiment.
 """
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ from collections.abc import Iterable
 
 
 class RngSeedManager:
-    """Przydziela strumienie i pilnuje powtarzalności eksperymentu."""
+    """Assigns streams and keeps the experiment reproducible."""
 
     def __init__(self, seed: int = 1, run: int = 1) -> None:
         self.seed = seed
@@ -22,27 +22,27 @@ class RngSeedManager:
         self._next_stream = 0
 
     def next_generator(self) -> random.Random:
-        """Zwraca generator dla kolejnego wolnego strumienia."""
+        """Returns a generator for the next free stream."""
         stream = self._next_stream
         self._next_stream += 1
-        # Ziarno tekstowe jest haszowane SHA-512, czyli identycznie w każdym procesie.
+        # A string seed is hashed with SHA-512, so it is identical in every process.
         return random.Random(f"{self.seed}/{self.run}/{stream}")
 
 
 class RandomVariableStream(ABC):
-    """Źródło kolejnych wartości zmiennej losowej."""
+    """A source of successive values of a random variable."""
 
     @abstractmethod
     def get_value(self) -> float:
-        """Zwraca następną wartość."""
+        """Returns the next value."""
 
     def get_integer(self) -> int:
-        """Zwraca następną wartość uciętą do liczby całkowitej."""
+        """Returns the next value truncated to an integer."""
         return int(self.get_value())
 
 
 class ConstantRandomVariable(RandomVariableStream):
-    """Zawsze ta sama wartość."""
+    """Always the same value."""
 
     def __init__(self, value: float) -> None:
         self._value = value
@@ -52,12 +52,12 @@ class ConstantRandomVariable(RandomVariableStream):
 
 
 class DeterministicRandomVariable(RandomVariableStream):
-    """Podany ciąg wartości, powtarzany cyklicznie. Przydatny w testach."""
+    """A given sequence of values, repeated cyclically. Useful in tests."""
 
     def __init__(self, values: Iterable[float]) -> None:
         self._values = tuple(values)
         if not self._values:
-            raise ValueError("ciąg wartości nie może być pusty")
+            raise ValueError("the sequence of values must not be empty")
         self._index = 0
 
     def get_value(self) -> float:
@@ -67,11 +67,11 @@ class DeterministicRandomVariable(RandomVariableStream):
 
 
 class UniformRandomVariable(RandomVariableStream):
-    """Rozkład jednostajny na przedziale ``[low, high)``."""
+    """Uniform distribution on the interval ``[low, high)``."""
 
     def __init__(self, rng: RngSeedManager, low: float = 0.0, high: float = 1.0) -> None:
         if low > high:
-            raise ValueError("low nie może być większe od high")
+            raise ValueError("low must not be greater than high")
         self._random = rng.next_generator()
         self._low = low
         self._high = high
@@ -81,11 +81,11 @@ class UniformRandomVariable(RandomVariableStream):
 
 
 class ExponentialRandomVariable(RandomVariableStream):
-    """Rozkład wykładniczy o zadanej średniej (odstępy w procesie Poissona)."""
+    """Exponential distribution with a given mean (gaps in a Poisson process)."""
 
     def __init__(self, rng: RngSeedManager, mean: float) -> None:
         if mean <= 0:
-            raise ValueError("średnia musi być dodatnia")
+            raise ValueError("the mean must be positive")
         self._random = rng.next_generator()
         self._mean = mean
 

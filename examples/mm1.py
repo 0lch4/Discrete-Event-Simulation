@@ -1,4 +1,4 @@
-"""Przykład użycia silnika: kolejka M/M/1 porównana ze wzorem teoretycznym."""
+"""Engine usage example: an M/M/1 queue compared with the theoretical formula."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from des import ExponentialRandomVariable, RngSeedManager, Simulator, Time, seco
 
 
 class MM1Queue:
-    """Jedno stanowisko obsługi, wejście Poissona, wykładniczy czas obsługi."""
+    """A single server, Poisson arrivals, exponential service time."""
 
     def __init__(
         self, sim: Simulator, rng: RngSeedManager, arrival_rate: float, service_rate: float
@@ -54,6 +54,6 @@ def simulate(arrival_rate: float, service_rate: float, duration: Time, run: int 
 
 if __name__ == "__main__":
     result = simulate(arrival_rate=8, service_rate=10, duration=seconds(20_000))
-    print(f"obsłużono klientów:   {result.served}")
-    print(f"średni czas pobytu:   {result.mean_time_in_system:.4f} s")
-    print(f"teoria 1/(mu-lambda): {1 / (10 - 8):.4f} s")
+    print(f"customers served:     {result.served}")
+    print(f"mean time in system:  {result.mean_time_in_system:.4f} s")
+    print(f"theory 1/(mu-lambda): {1 / (10 - 8):.4f} s")
