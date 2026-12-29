@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="pl"><head><meta charset="utf-8"><title>Vibe coding i piramida testów: raport</title>
+<style>
+@page { size: A4; margin: 20mm 20mm 18mm; @bottom-center { content: counter(page); font: 9pt "Segoe UI", sans-serif; color: #666; } }
+@page :first { @bottom-center { content: ""; } }
+body { font: 10.5pt/1.5 "Segoe UI", sans-serif; color: #191919; margin: 0; }
+h1 { font-size: 18pt; line-height: 1.25; margin: 0 0 10pt; break-before: page; }
+h2 { font-size: 12.5pt; margin: 16pt 0 5pt; break-after: avoid; }
+p { margin: 0 0 8pt; } ul, ol { margin: 0 0 8pt; padding-left: 18pt; } li { margin-bottom: 3pt; }
+code { font: 9pt Consolas, monospace; }
+pre { font: 8.5pt/1.4 Consolas, monospace; background: #f5f5f5; padding: 8pt 10pt; margin: 0 0 10pt; white-space: pre-wrap; break-inside: avoid; }
+table { border-collapse: collapse; width: 100%; margin: 4pt 0 12pt; font-size: 9pt; line-height: 1.4; }
+th { text-align: left; border-bottom: 1.2pt solid #191919; padding: 4pt 6pt; vertical-align: bottom; }
+td { border-bottom: .5pt solid #d5d5d5; padding: 4pt 6pt; vertical-align: top; }
+tr, .keep table { break-inside: avoid; } td:first-child, .keep td { white-space: nowrap; }
+.title td, .wrap td { white-space: normal !important; } .last td:last-child { white-space: nowrap !important; } .n { text-align: right; white-space: nowrap; }
+figure { margin: 8pt 0 12pt; break-inside: avoid; } figure svg { width: 100%; height: auto; display: block; }
+figcaption, caption { font-size: 9pt; color: #555; text-align: left; } caption { padding-bottom: 3pt; }
+figcaption { margin-top: 4pt; }
+.title { height: 235mm; display: flex; flex-direction: column; justify-content: center; }
+.title .t { font-size: 28pt; line-height: 1.2; font-weight: 600; margin: 0 0 8pt; } .title .s { font-size: 14pt; color: #444; margin-bottom: 40pt; }
+.title table { width: auto; font-size: 10.5pt; } .title td { border: 0; padding: 3pt 18pt 3pt 0; }
+.toc { list-style: none; padding: 0; } .toc li { display: flex; margin-bottom: 6pt; } .toc li.sub { padding-left: 16pt; color: #444; }
+.toc .d { flex: 1; border-bottom: 1pt dotted #aaa; margin: 0 5pt 4pt; }
+a { color: inherit; text-decoration: none; }
+</style></head><body>
+
+<div class="title">
+<p class="t">Vibe coding i piramida testów</p>
+<p class="s">Miniaturowy silnik symulacji zdarzeń dyskretnych wzorowany na ns-3 i scenariusz MarsLink</p>
+<table>
+<tr><td>Kurs</td><td>Testowanie i jakość oprogramowania, 04TIN2-25S302O05245G</td></tr>
+<tr><td>Projekt</td><td>Projekt 2, wersja 2026/2027</td></tr>
+<tr><td>Autorzy</td><td>{{autorzy}}</td></tr>
+<tr><td>Grupa</td><td>{{grupa}}</td></tr>
+<tr><td>Prowadzący</td><td>{{prowadzacy}}</td></tr>
+<tr><td>Data</td><td>{{data}}</td></tr>
+</table></div>
+
+<h1 class="notoc">Spis treści</h1>
+{{spis}}
+
+<h1>1. Wprowadzenie i cel projektu</h1>
+<p>Symulator zdarzeń dyskretnych (DES) nie odmierza czasu stałym krokiem. Przeskakuje od razu do chwili następnego zdarzenia, więc doba pracy sieci może zająć ułamek sekundy. Tak działa ns-3, popularny symulator sieci napisany w C++.</p>
+<p>W projekcie powstały trzy rzeczy:</p>
+<ul>
+<li><b>silnik <code>des</code></b>: port najważniejszych mechanizmów ns-3 do Pythona, {{loc}} wierszy, bez zewnętrznych zależności;</li>
+<li><b>scenariusz <code>marslink</code></b>: łączność łazika marsjańskiego z Ziemią przez orbiter;</li>
+<li><b>piramida testów</b>: {{n_unit}} testów jednostkowych, {{n_int}} integracyjnych i {{n_acc}} akceptacyjnych, wszystkie automatyczne i zakończone wynikiem pozytywnym.</li>
+</ul>
+<figure>{{fig_piramida}}<figcaption>Rysunek 1. Piramida testów: liczba przypadków i czas wykonania na każdym poziomie.</figcaption></figure>
+<table><caption>Tabela 1. Najważniejsze wyniki</caption>
+<tr><th>Miara</th><th class="n">Wynik</th></tr>
+<tr><td>Pokrycie instrukcji i gałęzi silnika testami jednostkowymi</td><td class="n">100%</td></tr>
+<tr><td>Mutanty wykryte przez testy jednostkowe</td><td class="n">{{mut_k}} z {{mut_n}} ({{mut_p}}%)</td></tr>
+<tr><td>Interfejsy między modułami sprawdzone w testach integracyjnych</td><td class="n">{{if_k}} z {{if_n}}</td></tr>
+<tr><td>Spełnione kryteria akceptacji</td><td class="n">9 z 9</td></tr>
+<tr><td>Wydajność silnika przy 1000 oczekujących zdarzeń</td><td class="n">{{perf}} mln zdarzeń/s</td></tr>
+</table>
+<p>Kod, testy i raport przygotowano z pomocą asystenta GenAI (Claude Code). Wyniki w tabelach i na wykresach pochodzą z automatycznych pomiarów: skrypt budujący dokument wczytuje je z plików wynikowych.</p>
+
+<h1>2. Portowanie DES</h1>
+<h2>2.1. Co zostało przeniesione</h2>
+<p>Przenieśliśmy wzorce architektoniczne, a nie kolejne wiersze C++. Pominęliśmy elementy, które w Pythonie są zbędne (zliczanie referencji <code>Ptr</code>, szablony <code>MakeEvent</code>) lub wykraczają poza rdzeń DES (atrybuty i <code>TypeId</code>, symulacja rozproszona, stos TCP/IP).</p>
+<table class="wrap"><caption>Tabela 2. Kluczowe klasy i ich odpowiedniki</caption>
+<tr><th>ns-3</th><th>Port</th><th>Rola</th></tr>
+<tr><td><code>Time</code></td><td><code>Time</code></td><td>Czas jako całkowita liczba nanosekund, bez kumulacji błędów zaokrągleń</td></tr>
+<tr><td><code>EventImpl</code>, <code>EventId</code></td><td><code>EventImpl</code>, <code>EventId</code></td><td>Akcja do wykonania oraz jej uchwyt z kluczem (czas, numer)</td></tr>
+<tr><td><code>Scheduler</code>, <code>HeapScheduler</code>, <code>ListScheduler</code></td><td>te same nazwy</td><td>Wymienna kolejka zdarzeń: kopiec albo lista posortowana</td></tr>
+<tr><td><code>Simulator</code>, <code>DefaultSimulatorImpl</code></td><td><code>Simulator</code></td><td>Zegar i pętla zdarzeń</td></tr>
+<tr><td><code>Object</code></td><td><code>SimObject</code></td><td>Cykl życia i agregacja obiektów</td></tr>
+<tr><td><code>TracedCallback</code>, <code>TracedValue</code></td><td>te same nazwy</td><td>Obserwowanie modelu z zewnątrz</td></tr>
+<tr><td><code>Timer</code></td><td><code>Timer</code></td><td>Licznik z anulowaniem i wstrzymywaniem</td></tr>
+<tr><td><code>RngSeedManager</code>, <code>RandomVariableStream</code></td><td>te same nazwy</td><td>Niezależne i powtarzalne strumienie losowe</td></tr>
+</table>
+<figure>{{fig_klasy}}<figcaption>Rysunek 2. Zależności między klasami silnika. Strzałka prowadzi od klasy używającej do używanej.</figcaption></figure>
+
+<h2>2.2. Pętla zdarzeń</h2>
+<p>Sercem silnika jest metoda <code>_process_one_event</code>, odpowiednik <code>ProcessOneEvent</code> z ns-3:</p>
+<pre>event = self._events.remove_next()     # najwcześniejsze zdarzenie
+self._now = event.ts                   # zegar przeskakuje do jego czasu
+self._current_uid = event.uid
+self._context = event.context          # węzeł, którego dotyczy zdarzenie
+if not event.impl.cancelled:
+    self._executed += 1
+    event.impl.invoke()</pre>
+<p>Zdarzenia są uporządkowane według pary (czas, numer). Numer rośnie z każdym planowaniem, dlatego zdarzenia jednoczesne wykonują się w kolejności zaplanowania. Bez tej zasady wynik zależałby od budowy kolejki.</p>
+
+<h2>2.3. Świadome różnice względem ns-3</h2>
+<ul>
+<li><b>Symulator jest zwykłym obiektem.</b> W ns-3 to globalna fasada statyczna. Dzięki zmianie testy nie dzielą stanu i mogą działać równolegle.</li>
+<li><b>Inny generator losowy.</b> Zamiast MRG32k3a używamy generatora z biblioteki standardowej. Zachowaliśmy zasadę ns-3: osobny strumień dla każdej zmiennej, wyznaczony przez ziarno, numer przebiegu i numer strumienia.</li>
+<li><b>Mniejszy zestaw kolejek.</b> Dwie implementacje wystarczają, aby pokazać wymienność i porównać wydajność.</li>
+</ul>
+
+<h2>2.4. Wydajność</h2>
+<p>W teście liczba oczekujących zdarzeń jest stała: każde wykonane zdarzenie planuje następne. Kopiec traci niewiele nawet przy 100 tys. zdarzeń, a lista zwalnia wyraźnie, bo wstawianie wymaga przesuwania elementów. Dlatego kolejką domyślną jest <code>HeapScheduler</code>.</p>
+<figure>{{fig_wydajnosc}}<figcaption>Rysunek 3. Przepustowość silnika, mediana z 5 pomiarów po 100 tys. zdarzeń. {{cpu}}, Python {{py}}.</figcaption></figure>
+
+<h1>3. Podsumowanie kampanii testów jednostkowych</h1>
+<h2>3.1. Zakres</h2>
+<p>Każdy moduł silnika ma osobny plik testów (pytest). <code>Simulator</code> i <code>Timer</code> testujemy w izolacji: prawdziwą kolejkę i prawdziwy symulator zastępują proste atrapy. Testy obu kolejek korzystają ze wspólnego zestawu przypadków, bo obie muszą spełniać ten sam kontrakt.</p>
+{{tab_unit}}
+<p>Dodatkowe {{n_unit_mars}} testów sprawdza elementy scenariusza MarsLink: plan kontaktów, bufor, łącze, protokół retransmisji i wiersz poleceń. Nie wliczają się one do pokrycia w tabeli 3.</p>
+<h2>3.2. Czy 100% pokrycia wystarcza?</h2>
+<p>Pokrycie mówi, że kod został wykonany, ale nie mówi, że test zauważyłby w nim błąd. Dlatego własne narzędzie (<code>tools/mutation.py</code>) wprowadza do silnika pojedyncze błędy, np. zamienia <code>&lt;</code> na <code>&lt;=</code> albo usuwa wywołanie, i sprawdza, czy testy je wykryją.</p>
+<p>Pierwszy przebieg wykrył 150 ze 158 mutantów. Dwa z ocalałych wskazały prawdziwe luki mimo pokrycia 100%:</p>
+<ul>
+<li>usunięcie <code>heapify</code> po skasowaniu zdarzenia nie psuło kolejki siedmioelementowej. Dodaliśmy test ze 100 usunięciami z kolejki 200 zdarzeń;</li>
+<li>błędna wartość początkowa numeru zdarzenia sprawiała, że zdarzenie w chwili zero od razu wyglądało na wykonane. Dodaliśmy test tego przypadku.</li>
+</ul>
+<p>Po poprawkach testy wykrywają {{mut_k}} z {{mut_n}} mutantów ({{mut_p}}%). Analiza pozostałych {{mut_s}} pokazała, że są równoważne, czyli nie zmieniają obserwowalnego zachowania. Pięć z nich zmienia numerację strumieni lub zdarzeń tak, że numery nadal są unikalne i zachowują potrzebny porządek. Szósty pozostawia na liście akcję końcową, która i tak jest już anulowana.</p>
+
+<h1>4. Podsumowanie kampanii testów integracji modułów</h1>
+<h2>4.1. Zakres</h2>
+<p>Testy łączą prawdziwe moduły, bez atrap, zaczynając od par, a kończąc na całym silniku. Większość przypadków z udziałem symulatora wykonuje się dla obu kolejek.</p>
+<table><caption>Tabela 4. Grupy testów integracyjnych</caption>
+<tr><th>Grupa</th><th>Moduły</th><th>Co sprawdzamy</th></tr>
+<tr><td>IT-1</td><td>Simulator, Scheduler, Event</td><td>Kolejność 500 losowych zdarzeń, identyczna historia dla obu kolejek, anulowanie, podmiana kolejki w trakcie pracy, zatrzymanie i wznowienie</td></tr>
+<tr><td>IT-2</td><td>Timer, Simulator</td><td>Licznik okresowy, anulowanie przez odpowiedź, wstrzymanie</td></tr>
+<tr><td>IT-3</td><td>RNG, Simulator</td><td>Intensywność procesu Poissona i powtarzalność</td></tr>
+<tr><td>IT-4</td><td>SimObject, Trace, Simulator</td><td>Współpraca zagregowanych obiektów, kontekst węzła, sprzątanie</td></tr>
+<tr><td>IT-5</td><td>cały silnik</td><td>Kolejka M/M/1 zgodna z teorią: średni czas pobytu 1/(μ−λ) z dokładnością do 5%</td></tr>
+</table>
+<h2>4.2. Pokrycie interfejsów</h2>
+<p>Na tym poziomie najważniejsze pytanie brzmi: czy sprawdzono połączenia między modułami? Za interfejs przyjęliśmy parę „moduł wołający i wołana metoda innego modułu”, np. <code>timer → Simulator.cancel</code>. Lista z projektu liczy {{if_n}} interfejsów. Profiler zapisuje, które z nich zadziałały w testach.</p>
+<p><b>Wynik: {{if_k}} z {{if_n}}.</b> Pierwszy pomiar dał 24 z 25 i wskazał brakujące sprawdzenie: stan licznika po anulowaniu. Metryka nie obejmuje akcji zaplanowanych przez same testy, bo silnik może wywołać dowolną funkcję.</p>
+<h2>4.3. Pokrycie kodu</h2>
+{{tab_int}}
+<p>Łącznie testy integracyjne wykonują {{int_stmt}}% instrukcji i {{int_br}}% gałęzi. Nie dążymy tu do 100%: brakująca część to głównie walidacja argumentów i działania na czasie (<code>nstime</code>), które w pełni sprawdzają tańsze testy jednostkowe.</p>
+
+<h1>5. Opis scenariusza teleinformatycznego</h1>
+<h2>5.1. Problem</h2>
+<p>Łazik na Marsie nie ma stałej łączności z Ziemią. Przesyła dane do orbitera, gdy ten nad nim przelatuje. Orbiter przechowuje je i nadaje na Ziemię, gdy nie zasłania jej Mars. Sygnał leci od kilku do ponad 20 minut w jedną stronę, więc na potwierdzenie czeka się nawet trzy kwadranse. TCP, zaprojektowane dla ciągłych i krótkich połączeń, źle się tu sprawdza. Stosuje się sieci odporne na opóźnienia (DTN, RFC 4838), w których każdy węzeł przechowuje dane aż do przejęcia ich przez następny.</p>
+<figure>{{fig_siec}}<figcaption>Rysunek 4. Sieć MarsLink w wariancie nominalnym.</figcaption></figure>
+<h2>5.2. Model</h2>
+<ul>
+<li><b>Dane.</b> Alarmy (2 kB, losowo, średnio co godzinę), telemetria (10 kB co 30 s) i dane naukowe (1 MB co minutę). Alarm ma najwyższy priorytet.</li>
+<li><b>Bufor.</b> Ma ograniczoną pojemność. Gdy brakuje miejsca, ważniejsza paczka wypiera mniej ważne, które jeszcze nie zostały wysłane.</li>
+<li><b>Łącze.</b> Ma przepływność, opóźnienie, okna łączności, losowe straty i zakłócenia. Ramka jest nadawana tylko wtedy, gdy zmieści się w oknie.</li>
+<li><b>Protokół.</b> Selektywne powtarzanie: ponawiane są tylko niepotwierdzone paczki. Licznik retransmisji uwzględnia plan kontaktów, więc przerwa w łączności nie wywołuje zbędnych powtórzeń. Podobne podejście stosuje protokół LTP (RFC 5326).</li>
+</ul>
+<h2>5.3. Uproszczenia</h2>
+<p>Orbiter przelatuje nad łazikiem w każdym okrążeniu, a okna mają stałą długość. W rzeczywistości przeloty nad danym miejscem są rzadsze i zależą od geometrii orbity. Parametry łączy są przykładowe i nie opisują konkretnej misji.</p>
+<h2>5.4. Przebieg misji</h2>
+<p>Symulacja obejmuje 24 godziny tworzenia danych i 12 godzin na opróżnienie buforów. Rysunek 5 pokazuje pamięć orbitera. Zwykle zapełnia się ona podczas przelotu i opróżnia przed następnym. Podczas rozbłysku potwierdzenia nie docierają, więc dane się gromadzą, a po jego zakończeniu orbiter nadrabia zaległości.</p>
+<figure>{{fig_pamiec}}<figcaption>Rysunek 5. Zajętość pamięci orbitera w wariancie nominalnym i podczas rozbłysku (szare tło).</figcaption></figure>
+{{tab_warianty}}
+
+<h1>6. Testy akceptacyjne</h1>
+<h2>6.1. Kryteria akceptacji</h2>
+<p>Kryteria sformułowaliśmy z punktu widzenia kierownika misji: interesuje go, jakie dane dostanie i kiedy, a nie budowa sieci.</p>
+<table class="last"><caption>Tabela 7. Kryteria akceptacji</caption>
+<tr><th>Nr</th><th>Jako kierownik misji oczekuję, że…</th><th>Test</th></tr>
+<tr><td>KA1</td><td>w typowej dobie dotrze 100% danych każdej klasy</td><td>TA-01</td></tr>
+<tr><td>KA2</td><td>95% alarmów dotrze w ciągu 150 minut, także przy silnych zakłóceniach i największej odległości Marsa, a alarmy wyprzedzą dane naukowe</td><td>TA-02</td></tr>
+<tr><td>KA3</td><td>żadnej paczki nie dostanę dwukrotnie</td><td>TA-03</td></tr>
+<tr><td>KA4</td><td>utrata do 25% ramek nie spowoduje utraty danych</td><td>TA-04</td></tr>
+<tr><td>KA5</td><td>po trzygodzinnym rozbłysku zaległe dane dotrą w ciągu 4 godzin</td><td>TA-05</td></tr>
+<tr><td>KA6</td><td>przy awarii pamięci przepadną tylko dane naukowe, a los każdej paczki będzie znany</td><td>TA-06</td></tr>
+<tr><td>KA7</td><td>łącze dostarczy co najmniej 10 razy więcej danych niż prosty protokół stop-and-wait</td><td>TA-07</td></tr>
+<tr><td>KA8</td><td>łazik i orbiter będą nadawać wyłącznie w oknach łączności</td><td>TA-08</td></tr>
+<tr><td>KA9</td><td>wynik symulacji da się odtworzyć</td><td>TA-09</td></tr>
+</table>
+<p>Limit 150 minut w KA2 wynika z budowy sieci. Alarm czeka na przelot orbitera najwyżej 106 minut, a sygnał leci do 22 minut. Pozostałe 22 minuty to zapas na kolejkę i część retransmisji.</p>
+<h2>6.2. Projekt przypadków testowych</h2>
+<p>Przypadki zapisaliśmy po polsku w języku Gherkin, a pytest-bdd wykonuje je bezpośrednio z tego zapisu. Dokument czytelny dla klienta jest więc jednocześnie testem. Przykład:</p>
+<pre>{{gherkin}}</pre>
+<h2>6.3. Wyniki</h2>
+<div class="keep">{{tab_acc}}</div>
+<p>Wszystkie {{n_acc}} przypadków zakończyło się powodzeniem, więc spełnione jest 9 z 9 kryteriów. Testy akceptacyjne wykonują {{acc_model}}% instrukcji modelu <code>marslink</code> (bez wiersza poleceń, który ma osobny test).</p>
+<p>TA-10 nie odpowiada kryterium klienta. Sprawdza, że raport bez dostarczonych danych zgłasza błąd zamiast podawać fałszywy czas.</p>
+<figure>{{fig_alarmy}}<figcaption>Rysunek 6. Rozkład czasu dostarczenia alarmów w 5 powtórzeniach (po {{alarm_n}} alarmów na wariant). Linia przerywana to limit z KA2.</figcaption></figure>
+<p>Najsłabszy wynik w KA2 ma wariant z największą odległością: w limicie mieści się {{alarm_far}}% alarmów, a najdłuższy czas to {{alarm_max}} min. To skutek utraty ramki na łączu z Ziemią, bo wykrycie straty trwa wtedy ponad 44 minuty.</p>
+
+<h1>7. Podsumowanie i wnioski</h1>
+<p>Cele projektu zostały osiągnięte. Silnik odtwarza podstawowe mechanizmy ns-3, jest w pełni pokryty testami jednostkowymi, a zbudowany na nim scenariusz spełnia wszystkie kryteria akceptacji.</p>
+<h2>Wnioski</h2>
+<ul>
+<li><b>Pokrycie 100% to początek, a nie koniec.</b> Testy mutacyjne znalazły dwie luki w kodzie, który według pokrycia był sprawdzony w całości.</li>
+<li><b>Każdy poziom piramidy odpowiada na inne pytanie.</b> Testy jednostkowe wskazują miejsce błędu, integracyjne sprawdzają połączenia, a akceptacyjne odpowiadają, czy klient dostaje to, czego potrzebuje.</li>
+<li><b>Powtarzalność trzeba zaprojektować.</b> Czas całkowity, stała kolejność zdarzeń jednoczesnych i osobne strumienie losowe sprawiają, że test nie daje przypadkowych wyników.</li>
+<li><b>Kod z GenAI wymaga niezależnej weryfikacji.</b> Najcenniejsze okazały się sprawdziany, których nie da się spełnić „przy okazji”: porównanie z teorią M/M/1, porównanie dwóch kolejek i testy mutacyjne.</li>
+</ul>
+<h2>Napotkane trudności</h2>
+<ul>
+<li>Pomiar pokrycia spowalniał testy akceptacyjne około czterokrotnie, z 10 do 43 s. Podział na 4 procesy skrócił je do {{acc_time}} s.</li>
+<li>Potwierdzenie musi trafić w okno widoczności orbitera, choć nadawane jest kilkanaście minut wcześniej. Rozwiązaniem był plan kontaktów Ziemi przesunięty o czas lotu sygnału.</li>
+</ul>
+<h2>Rekomendacje</h2>
+<ul>
+<li>Uruchamiać testy jednostkowe po każdej zmianie, a pozostałe poziomy i testy mutacyjne przed scaleniem kodu.</li>
+<li>W dalszym rozwoju zastąpić stałe okna łączności danymi o rzeczywistych orbitach i dodać drugi orbiter.</li>
+</ul>
+
+<h1>Załącznik 1. Instrukcja użytkownika</h1>
+<h2>Instalacja</h2>
+<p>Wymagany jest Python 3.11 lub nowszy. Archiwa z symulatorem i z testami należy rozpakować do tego samego katalogu. Polecenia dla Windows PowerShell:</p>
+<pre>python -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -e ".[test]"</pre>
+<p>W systemach Linux i macOS drugie polecenie to <code>source .venv/bin/activate</code>.</p>
+<h2>Przykład użycia silnika</h2>
+<pre>from des import Simulator, Timer, seconds
+
+sim = Simulator()
+timer = Timer(sim, print, "brak odpowiedzi")
+timer.schedule(seconds(5))                      # zadziała za 5 s
+sim.schedule(seconds(2), print, "zdarzenie po 2 s")
+sim.schedule(seconds(3), timer.cancel)          # odpowiedź przyszła na czas
+sim.run()
+print("koniec w chwili", sim.now)</pre>
+<p>Wynik:</p>
+<pre>{{przyklad}}</pre>
+<p>Zegar kończy na 5 s, choć licznik został anulowany. Tak jak w ns-3, anulowane zdarzenie zostaje w kolejce: przesuwa zegar, ale nic nie wykonuje.</p>
+<p>Większy przykład, kolejkę M/M/1 porównaną z teorią, uruchamia polecenie <code>python examples/mm1.py</code>.</p>
+<h2>Scenariusz MarsLink</h2>
+<pre>marslink                                  # wariant nominalny
+marslink --wariant rozblysk               # rozbłysk słoneczny
+marslink --wariant szum --log             # z listą dostarczonych alarmów
+marslink --straty 0.3 --opoznienie 20min  # własne parametry
+marslink --help                           # wszystkie opcje</pre>
+<p>Dostępne warianty: {{lista_wariantow}}. Program wypisuje liczbę paczek utworzonych, dostarczonych i utraconych, czasy dostarczenia oraz wykres zajętości pamięci. Scenariusz służy do sprawdzania, jak na dostarczanie danych wpływają pamięć, zakłócenia, odległość i protokół.</p>
+<h2>Uruchamianie testów</h2>
+<pre>pytest                       # wszystkie testy
+pytest -m unit               # jeden poziom: unit, integration lub acceptance
+pytest -m KA5                # testy jednego kryterium akceptacji
+python tools/run_tests.py    # trzy poziomy równolegle, z pomiarem pokrycia
+python tools/mutation.py     # testy mutacyjne
+python tools/benchmark.py    # pomiar wydajności</pre>
+</body></html>

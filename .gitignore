@@ -221,3 +221,9 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Wyniki testów generowane przez tools/
+/reports/
+
+# Lokalne notatki dla Claude
+CLAUDE.md
